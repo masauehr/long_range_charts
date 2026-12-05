@@ -178,7 +178,7 @@ CFS_OBS = {   # CFS の窓種別（週=W/J・月=M/Q）と変数 -> 照合に使
     ("month", "t2m"): "再解析の2m気温", ("month", "prate"): "GPCPの降水", ("month", "z500"): "再解析のZ500",
     ("month", "pot5"): "ERSSTv5の海面水温",
     ("month", "psi850"): "再解析の風から算出した流線関数", ("month", "psi200"): "再解析の風から算出した流線関数",
-    ("month", "chi200"): "再解析の風から算出した速度ポテンシャル", ("month", "olr"): "NOAA補間OLR",
+    ("month", "chi200"): "再解析の風から算出した速度ポテンシャル", ("month", "olr"): "再解析の上向き長波放射（OLR）",
 }
 
 
@@ -186,7 +186,8 @@ def cfs_calib_texts(name, var, target=None):
     """CFS の図の下端に出す、縮小係数の根拠の文言と適用範囲の補足。戻り値: (calib_basis, alpha_scope)"""
     if has_var_alpha(name, var, target):
         kind = "week" if name[0] in "WJ" else "month"
-        return f"過去7年の観測（{CFS_OBS.get((kind, var), '観測')}）との照合", ""
+        years = (_slot(target, "cfs") or {}).get("alpha_var", {}).get(var, {}).get(name, {}).get("years", 7)
+        return f"過去{years}年の観測（{CFS_OBS.get((kind, var), '観測')}）との照合", ""
     return "過去7年の観測（再解析の2m気温）との照合", "。2m気温の係数を仮に適用"
 
 

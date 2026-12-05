@@ -133,18 +133,26 @@ def cfs_rows(target, ws, get):
         if 0 in leads:
             print(f"  CFS {name}: 部分月のため月平均の観測と合わず照合しない", flush=True)
             continue
-        Fall = np.stack([m[3][:n_mem][:, leads].mean(1) for m in mc])                    # [事例, メンバー, 4, 緯, 経]
-        O = []
-        for (y, d, day, _) in mc:
+        O, use = [], []
+        for i, (y, d, day, _) in enumerate(mc):
             vals = []
-            for k in leads:
-                mi = day.month - 1 + k
-                vals.append(get(day.year + mi // 12, mi % 12 + 1))
+            try:
+                for k in leads:
+                    mi = day.month - 1 + k
+                    vals.append(get(day.year + mi // 12, mi % 12 + 1))
+            except KeyError:                       # 観測がまだ収録されていない月を含む事例は除く
+                continue
             O.append(np.mean(vals, 0))
+            use.append(i)
         O = np.stack(O)
+        Fall = np.stack([mc[i][3][:n_mem][:, leads].mean(1) for i in use])               # [事例, メンバー, 4, 緯, 経]
+        years = sorted({int(myr[i]) for i in use})
         for vi, var in enumerate(NAMES):
-            rows[var].append((name, verify.evaluate(Fall[:, :, vi], O[:, vi], myr, moff, YEARS_CFS, ws)))
-        print(f"  CFS {name} 完了", flush=True)
+            r = verify.evaluate(Fall[:, :, vi], O[:, vi], myr[use], moff[use], years, ws)
+            for v in r.values():                    # 領域ごとの結果に照合年数を持たせる（print_rows は領域を回すため）
+                v["years"] = len(years)
+            rows[var].append((name, r))
+        print(f"  CFS {name} 完了（{years[0]}〜{years[-1]}の{len(years)}年・{len(use)}事例）", flush=True)
     return rows
 
 
@@ -183,7 +191,8 @@ def ecmwf_rows(month, ws, get):
 
 def pack(rows):
     return {var: {name: {"asia": round(r["東アジア"]["alpha"], 2), "global": round(r["全球"]["alpha"], 2),
-                         "acc_asia": round(r["東アジア"]["acc"], 2), "acc_global": round(r["全球"]["acc"], 2)} for name, r in rs}
+                         "acc_asia": round(r["東アジア"]["acc"], 2), "acc_global": round(r["全球"]["acc"], 2),
+                         **({"years": r["東アジア"]["years"]} if "years" in r["東アジア"] else {})} for name, r in rs}   # years は CFS の照合年数
             for var, rs in rows.items()}
 
 
@@ -221,7 +230,7 @@ def main():
             calib.update_cps4(a.month, meta={"力学診断の方法": "verify_dyn.py: CPS4ハインドキャスト28年×10メンバーを、NCEP/NCAR再解析の風から算出した流線関数・速度ポテンシャルとNOAA補間OLRの月平均と照合・年抜き・BSS最良の縮小係数"},
                               alpha_var=pack(rows))
         else:
-            calib.update_cfs(a.target, meta={"力学診断の方法": "verify_dyn.py: CFS(2019–2025の運用予報・初期日の前後・4メンバー)を、NCEP/NCAR再解析の風から算出した流線関数・速度ポテンシャルとNCEP/NCAR再解析のOLR（大気上端の長波・補間OLRは2022年で終了のため）の月平均と照合・年抜き・BSS最良の縮小係数（M1は照合しない）"},
+            calib.update_cfs(a.target, meta={"力学診断の方法": "verify_dyn.py: CFS(2019–2025の運用予報・初期日の前後・4メンバー)を、NCEP/NCAR再解析の風から算出した流線関数・速度ポテンシャルとNCEP/NCAR再解析のOLR（大気上端の長波・補間OLRは2022年で終了のため）の月平均と照合・年抜き・BSS最良の縮小係数（M1は照合しない。観測が未収録の月を含む年は除き、照合年数は窓ごとの years）"},
                              alpha_var=pack(rows))
         print("追記: calibration.json")
 

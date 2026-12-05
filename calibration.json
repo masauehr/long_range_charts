@@ -2665,6 +2665,66 @@
     }
    },
    "alpha_var": {
+    "chi200": {
+     "M2": {
+      "acc_asia": 0.49,
+      "acc_global": 0.29,
+      "asia": 0.35,
+      "global": 0.3,
+      "years": 7
+     },
+     "M3": {
+      "acc_asia": 0.25,
+      "acc_global": 0.13,
+      "asia": 0.03,
+      "global": 0.12,
+      "years": 7
+     },
+     "M4": {
+      "acc_asia": -0.04,
+      "acc_global": 0.11,
+      "asia": 0.15,
+      "global": 0.13,
+      "years": 6
+     },
+     "Q1": {
+      "acc_asia": 0.5,
+      "acc_global": 0.38,
+      "asia": 0.61,
+      "global": 0.34,
+      "years": 6
+     }
+    },
+    "olr": {
+     "M2": {
+      "acc_asia": 0.29,
+      "acc_global": 0.27,
+      "asia": 0.33,
+      "global": 0.27,
+      "years": 7
+     },
+     "M3": {
+      "acc_asia": 0.07,
+      "acc_global": 0.2,
+      "asia": 0.03,
+      "global": 0.17,
+      "years": 7
+     },
+     "M4": {
+      "acc_asia": 0.12,
+      "acc_global": 0.13,
+      "asia": 0.0,
+      "global": 0.11,
+      "years": 6
+     },
+     "Q1": {
+      "acc_asia": 0.26,
+      "acc_global": 0.36,
+      "asia": 0.21,
+      "global": 0.29,
+      "years": 6
+     }
+    },
     "pot5": {
      "M2": {
       "acc_asia": 0.28,
@@ -2747,6 +2807,66 @@
       "global": 0.11
      }
     },
+    "psi200": {
+     "M2": {
+      "acc_asia": 0.42,
+      "acc_global": 0.38,
+      "asia": 0.59,
+      "global": 0.46,
+      "years": 7
+     },
+     "M3": {
+      "acc_asia": 0.14,
+      "acc_global": 0.27,
+      "asia": 0.58,
+      "global": 0.34,
+      "years": 7
+     },
+     "M4": {
+      "acc_asia": 0.03,
+      "acc_global": 0.21,
+      "asia": 0.38,
+      "global": 0.26,
+      "years": 6
+     },
+     "Q1": {
+      "acc_asia": 0.33,
+      "acc_global": 0.54,
+      "asia": 0.82,
+      "global": 0.62,
+      "years": 6
+     }
+    },
+    "psi850": {
+     "M2": {
+      "acc_asia": 0.23,
+      "acc_global": 0.26,
+      "asia": 0.36,
+      "global": 0.32,
+      "years": 7
+     },
+     "M3": {
+      "acc_asia": 0.07,
+      "acc_global": 0.18,
+      "asia": 0.0,
+      "global": 0.22,
+      "years": 7
+     },
+     "M4": {
+      "acc_asia": 0.08,
+      "acc_global": 0.13,
+      "asia": 0.21,
+      "global": 0.18,
+      "years": 6
+     },
+     "Q1": {
+      "acc_asia": 0.3,
+      "acc_global": 0.33,
+      "asia": 0.32,
+      "global": 0.4,
+      "years": 6
+     }
+    },
     "z500": {
      "J28": {
       "acc_asia": 0.59,
@@ -2812,6 +2932,7 @@
    },
    "meta": {
     "作成日": "2026-11-15",
+    "力学診断の方法": "verify_dyn.py: CFS(2019–2025の運用予報・初期日の前後・4メンバー)を、NCEP/NCAR再解析の風から算出した流線関数・速度ポテンシャルとNCEP/NCAR再解析のOLR（大気上端の長波・補間OLRは2022年で終了のため）の月平均と照合・年抜き・BSS最良の縮小係数（M1は照合しない。観測が未収録の月を含む年は除き、照合年数は窓ごとの years）",
     "変数別の方法": "verify_cfs_vars.py: CFS(2019–2025の運用予報・初期日の前後・4メンバー)の降水・Z500・水温を観測で照合・年抜き・BSS最良の縮小係数",
     "変数別の観測": "prate=週平均は再解析の日別降水(精度低め)・月平均はGPCP v2.3(M1除く), z500=再解析の日別高度, pot5=ERSSTv5(M1除く)",
     "対象初期日": "20261215",
