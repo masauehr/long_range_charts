@@ -34,8 +34,16 @@
 | [long-range-charts.md](long-range-charts.md) | マニュアル（pc_docs/manuals/automation/ と同内容） |
 
 ## 状況
-2026-11-14 新規作成（week_forecast_charts から分離）。2026-11-17 時点で Phase 0〜4（データ取得・気候値・作図・観測照合と校正・閲覧画面）と Phase 5 のローカル自動化の準備まで完了。
+2026-11-14 新規作成（week_forecast_charts から分離）。Phase 0〜5（データ取得・気候値・作図・観測照合と校正・閲覧画面・自動実行と公開）は完了し、運用中（2026-11-17 から）。
 
-- **公開サイト**: https://masauehr.github.io/long_range_charts/ （**NOAA CFSv2 の図だけ**。最新6初期日・約54MB。`python build_site.py --keep 6 --publish` で更新）
-- **ローカル版**: プロジェクト直下で `python -m http.server 8793 --bind 127.0.0.1` → http://127.0.0.1:8793/web/ （図を更新した後だけ先に `python make_web.py`。`pipeline.py` 経由なら自動。CPS4・C3S の図もローカルのみ。出典・ライセンスは [NOTICE.md](NOTICE.md)）
+- **公開サイト**: https://masauehr.github.io/long_range_charts/ （NOAA CFSv2・JMA/MRI-CPS4・ECMWF SEAS5 の図。最新6初期日・約490MB。`python build_site.py --keep 6 --publish` で更新。気象庁の公式情報の引用だけは載せない）
+- **ローカル版**: プロジェクト直下で `python -m http.server 8793 --bind 127.0.0.1` → http://127.0.0.1:8793/web/ （図を更新した後だけ先に `python make_web.py`。`pipeline.py` 経由なら自動。出典・ライセンスは [NOTICE.md](NOTICE.md)）
+- **自動実行は Mac の launchd**（GitHub Actions・cron-job.org は使わない）。`launchd/` に plist 2本（`~/Library/LaunchAgents/` に登録済み）:
+
+  | ジョブ | 実行 | 内容 |
+  |---|---|---|
+  | `com.masahiro.long_range_charts_cfs` | 毎週金曜 10:00 | NOAA CFSv2 の取得 → 作図 → 公開サイトの更新（`pipeline.py`） |
+  | `com.masahiro.long_range_charts_cps4` | 毎月11日 18:00 | JMA CPS4・ECMWF（C3S）の取得 → 作図 → 公開（`pipeline.py --cps4`） |
+
+  どちらも `caffeinate -i` 付き。公開は Mac の `build_site.py --publish` が `gh-pages` へ直接push する。取得に数十分〜数時間かかり `data/` が約25GBあるため、外部から起動する方式に向かない。結果は `logs/last_run.json`・`logs/pipeline_YYYYMMDD.log`。
 - 気象庁の公式予報ではない。個々の日の天気は読めず、期間平均の傾向のみ。
