@@ -22,8 +22,9 @@ def test_手順の構成():
     assert any("--lagged" in c for _, c in s)
     assert all(c[-1] != "" for _, c in s)
     c4 = pipeline.cps4_steps(2026, 12)
-    assert "--bulk" in c4[0][1] and "--month" in c4[1][1] and c4[-1][0] == "一覧の更新(ECMWF)"
+    assert "--bulk" in c4[0][1] and "--month" in c4[1][1] and c4[-2][0] == "一覧の更新(ECMWF)" and c4[-1][0] == "公開サイトの更新(ECMWF)"
     names4 = [n for n, _ in c4]
+    assert "--publish" in c4[-1][1]                      # ECMWF の図ができたあとに再度公開する
     # 公開 → 整理 → ECMWF の順（ECMWF の失敗で CPS4 の公開・整理を止めない）
     assert names4.index("公開サイトの更新") < names4.index("古い取得ファイルの整理") < names4.index("ECMWF取得")
     assert "--publish" in c4[names4.index("公開サイトの更新")][1]

@@ -123,7 +123,7 @@ def cps4_steps(year, month):
         ("一覧の更新", [PY, "-W", "ignore", "make_web.py"]),
         ("公開サイトの更新", [PY, "-W", "ignore", "build_site.py", "--keep", "6", "--publish"]),
         ("古い取得ファイルの整理", [PY, "-W", "ignore", "cleanup.py", "--apply"]),
-        # ECMWF SEAS5（C3S・ローカルのみ・毎月6日に公開）。公開サイトには載せないので、失敗しても CPS4 の公開を止めないよう最後に置く
+        # ECMWF SEAS5（C3S・毎月6日に公開）。2026-11-19 から公開サイトにも載せる。失敗しても先の CPS4 の公開を止めないよう最後に置き、末尾で再度公開する
         ("ECMWF取得", [PY, "-W", "ignore", "fetch_c3s.py", "--ecmwf", "--year", str(year), "--month", str(month), "--workers", "2"]),
         ("ECMWF取得(力学診断: 850・200hPaの風・OLR)", [PY, "-W", "ignore", "fetch_c3s.py", "--ecmwf-dyn", "--year", str(year), "--month", str(month), "--workers", "2"]),
         ("ECMWFの観測照合（その月の係数が無いときだけ）", [PY, "-W", "ignore", "verify_ecmwf.py", "--month", str(month), "--write", "--if-missing"]),
@@ -132,6 +132,7 @@ def cps4_steps(year, month):
         ("ECMWFの力学診断の作図", [PY, "-W", "ignore", "ecmwf_dyn.py", "--year", str(year), "--month", str(month)]),
         ("気候値の図・地点の数値(ECMWF)", [PY, "-W", "ignore", "climview.py", "--series", "ecmwf", "--init", f"{year}{month:02d}01"]),
         ("一覧の更新(ECMWF)", [PY, "-W", "ignore", "make_web.py"]),
+        ("公開サイトの更新(ECMWF)", [PY, "-W", "ignore", "build_site.py", "--keep", "6", "--publish"]),
     ]
 
 
@@ -229,7 +230,7 @@ def main():
             print(f"対象の初期日: {target}", flush=True)
             steps = cfs_steps(target)
         if a.no_publish:
-            steps = [st for st in steps if st[0] != "公開サイトの更新"]
+            steps = [st for st in steps if not st[0].startswith("公開サイトの更新")]
         ok, rec = run_steps(steps, log_path, a.dry_run)
         status.update({"成功": ok, "手順": rec})
     except Exception as e:                                  # 想定外も記録して非0で終わる
