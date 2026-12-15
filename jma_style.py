@@ -185,8 +185,30 @@ def divergent_wind(chi_anom, lat, lon):
     return u, v
 
 
+def draw_vectors(ax, X, la, U, V, *, step_deg, color, candidates, label, key_pos, span_deg, len_deg=8.0, min_frac=0.12):
+    """ベクトルを気象庁（TCC）の月平均図に近い見た目で描く。
+    step_deg: 矢印の間隔（度）。基準矢印の長さは経度 len_deg 度ぶん（span_deg=図の経度幅）。基準値 key は、全矢印の90%点以上になる最小の candidates。
+    key の min_frac 倍より弱い矢印は描かない（気象庁は2m/s未満を描かない）。戻り値: key。"""
+    sx = max(int(round(step_deg / abs(float(X[1] - X[0])))), 1)
+    sy = max(int(round(step_deg / abs(float(la[1] - la[0])))), 1)
+    Us, Vs = U[::sy, ::sx].copy(), V[::sy, ::sx].copy()
+    mag = np.hypot(Us, Vs)
+    ok = mag[np.isfinite(mag)]
+    if ok.size == 0:
+        return None
+    q90 = float(np.percentile(ok, 90))
+    key = min([k for k in candidates if k >= q90] or [max(candidates)])
+    weak = ~(mag >= min_frac * key)
+    Us[weak], Vs[weak] = np.nan, np.nan
+    q = ax.quiver(X[::sx], la[::sy], np.ma.masked_invalid(Us), np.ma.masked_invalid(Vs), color=color, angles="uv", pivot="tail",
+                  width=0.0016, headwidth=4.2, headlength=5.2, headaxislength=4.4, minlength=0.0, edgecolors="white", linewidths=0.3,
+                  scale_units="width", scale=key / (len_deg / span_deg), zorder=7)
+    ax.quiverkey(q, key_pos[0], key_pos[1], key, label.format(key=f"{key:g}"), labelpos="E", color=color, fontproperties=dict(size=9))
+    return key
+
+
 def render_chi_composite(chi, psi, olr, lat, lon, *, title, note_lines, out_path, psi_mean=None, chi_mean=None):
-    """上段(a) 速度ポテンシャル偏差の等値線（0.5×10⁶m²/s毎・緑=負/茶=正）と発散風の偏差（矢印）・下段(b) 200hPa流線関数偏差の等値線（3×10⁶m²/s毎）・
+    """上段(a) 速度ポテンシャル偏差の等値線（1×10⁶m²/s毎・緑=負/茶=正）と発散風の偏差（矢印）・下段(b) 200hPa流線関数偏差の等値線（3×10⁶m²/s毎）・
     陰影は両方ともOLR偏差（W/m²）。アジア〜太平洋域。気象庁の図（第3.2-5図の形式）に合わせた。"""
     start, cl = 20.0, 135.0
     x0, x1, y0, y1 = 30.0, 250.0, -30.0, 60.0
@@ -230,7 +252,7 @@ def render_chi_composite(chi, psi, olr, lat, lon, *, title, note_lines, out_path
         ax.text(0.015, 0.95, "(a) CHI200" if k == 0 else "(b) PSI200", transform=ax.transAxes, fontsize=14, va="top", zorder=9,
                 bbox=dict(boxstyle="square,pad=0.25", fc="white", ec="black", lw=1.0))
     ax = axes[0]
-    step = 0.5
+    step = 1.0
     lv = np.arange(np.floor(np.nanmin(C) / step) * step, np.nanmax(C) + step, step)
     neg, pos = [x for x in lv if x < -1e-9], [x for x in lv if x > 1e-9]
     if neg:
@@ -238,12 +260,9 @@ def render_chi_composite(chi, psi, olr, lat, lon, *, title, note_lines, out_path
     if pos:
         ax.contour(X, la, np.ma.masked_invalid(C), levels=pos, colors="#7a1f1f", linewidths=0.9, zorder=4)
     ax.contour(X, la, np.ma.masked_invalid(C), levels=[0.0], colors="#7a1f1f", linewidths=2.0, zorder=4)
-    ss = max(int(round(10.0 / abs(lon[1] - lon[0]))), 1)            # 矢印は10°おき
-    Us, Vs = U[::ss, ::ss].copy(), V[::ss, ::ss].copy()
-    weak = np.hypot(Us, Vs) < 0.3                                      # 弱い矢印は描かない
-    Us[weak], Vs[weak] = np.nan, np.nan
-    q = ax.quiver(X[::ss], la[::ss], np.ma.masked_invalid(Us), np.ma.masked_invalid(Vs), color="#8a2be2", width=0.0025, scale=45, zorder=7)
-    ax.quiverkey(q, 0.9, 1.03, 2.0, "2 m/s", labelpos="E", fontproperties=dict(size=9))
+    span = x1 - x0
+    draw_vectors(ax, X, la, U, V, step_deg=5.0, color="#1e88ff", candidates=(0.5, 1, 2, 3, 5, 10, 20), label="{key} m/s（発散風の偏差）",
+                 key_pos=(0.74, 1.035), span_deg=span)                  # 気象庁の月平均図と同じく、水色の細い矢印を5°格子で
     bx = axes[1]
     step = 3.0
     lv = np.arange(np.floor(np.nanmin(P) / step) * step, np.nanmax(P) + step, step)
@@ -254,15 +273,8 @@ def render_chi_composite(chi, psi, olr, lat, lon, *, title, note_lines, out_path
         bx.contour(X, la, np.ma.masked_invalid(P), levels=pos, colors="k", linestyles="solid", linewidths=0.9, zorder=4)
     bx.contour(X, la, np.ma.masked_invalid(P), levels=[0.0], colors="k", linewidths=2.2, zorder=4)
     if wafx is not None:
-        Wx, Wy = wafx[::ss, ::ss], wafy[::ss, ::ss]
-        mag = np.hypot(Wx, Wy)
-        ok = mag[np.isfinite(mag)]
-        if ok.size:
-            q90 = float(np.percentile(ok, 90))
-            key = min([k for k in (2, 5, 10, 20, 40, 80, 160) if k >= q90] or [160])
-            qb = bx.quiver(X[::ss], la[::ss], np.ma.masked_invalid(Wx), np.ma.masked_invalid(Wy), color="#6a1b9a", width=0.0025,
-                           scale_units="width", scale=key / 0.09, zorder=7)
-            bx.quiverkey(qb, 0.62, 1.035, key, f"{key} m²/s²（波の活動度フラックス）", labelpos="E", fontproperties=dict(size=9))
+        draw_vectors(bx, X, la, wafx, wafy, step_deg=7.5, color="#5b2a9e", candidates=(2, 5, 10, 20, 40, 80, 160),
+                     label="{key} m²/s²（波の活動度フラックス）", key_pos=(0.55, 1.035), span_deg=span, len_deg=12.0)
     cax = fig.add_axes([0.07, 0.945, 0.6, 0.016])
     cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cm), cax=cax, orientation="horizontal", extend="both", ticks=OLR_LV)
     cb.ax.tick_params(labelsize=9)
@@ -353,7 +365,7 @@ def run(series, init, only=None):
             if var == "chi200":                                  # 速度ポテンシャルは、気象庁の複合図（発散風・OLR・流線関数）の形式
                 if "psi200" not in data or "olr" not in data:
                     continue
-                note = ["(a) 200hPa速度ポテンシャルの予報の偏差（等値線: 0.5x10⁶m²/s毎・緑=負[発散]・茶=正[収束]）と発散風の偏差（矢印）、(b) 200hPa流線関数の偏差（等値線: 3x10⁶m²/s毎）と波の活動度フラックス（矢印）。",
+                note = ["(a) 200hPa速度ポテンシャルの予報の偏差（等値線: 1x10⁶m²/s毎・緑=負[発散]・茶=正[収束]）と発散風の偏差（矢印）、(b) 200hPa流線関数の偏差（等値線: 3x10⁶m²/s毎）と波の活動度フラックス（矢印）。",
                         f"陰影は(a)(b)とも OLR の偏差（{labels[p]}）。(b) の矢印は波の活動度フラックス（Takaya-Nakamura・200hPa・基本場の風が3m/s未満の所と赤道付近は描かない）。気象庁の図（異常気象分析検討会の形式）に合わせた予報。",
                         f"{source}{basis}", "いかなる国・機関の公式予報でもなく、個々の日の天気は予測できません。"]
                 if series == "cps4":

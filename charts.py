@@ -19,6 +19,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy import ndimage
 import cartopy.crs as ccrs
 import cartopy.feature as cfeature
 from matplotlib.colors import BoundaryNorm, ListedColormap
@@ -36,32 +37,33 @@ OUT = os.path.join(clim.ROOT, "output")
 # 期間: 名前 -> 使う月平均ファイルのリード（暦月。リード0は初期日以降の部分月）
 PERIODS = {"M1": [0], "M2": [1], "M3": [2], "M4": [3], "Q1": [1, 2, 3]}
 REGIONS = {
-    "asia": dict(label="東アジア", extent=(95, 175, 8, 62), fig=(15, 6.0), rect_y=(0.27, 0.63),
+    "asia": dict(label="東アジア", extent=(95, 175, 8, 62), fig=(15, 6.4), rect_y=(0.27, 0.60), grid=(range(90, 181, 10), range(10, 61, 10)),
                  proj=lambda: ccrs.LambertConformal(central_longitude=125, central_latitude=40,
                                                     standard_parallels=(25, 55))),
-    "global": dict(label="全球", extent=None, fig=(15, 5.0), rect_y=(0.31, 0.58), proj=lambda: ccrs.Robinson(central_longitude=180)),
+    "global": dict(label="全球", extent=None, fig=(15, 5.4), rect_y=(0.31, 0.55), grid=(range(-180, 181, 60), range(-60, 61, 30)),
+                   proj=lambda: ccrs.Robinson(central_longitude=180)),
 }
 # 変数: 名前 -> 表示名, 単位, 偏差の刻み, 上位/下位の色（上位=多い/高い側）
 VARS = {
-    "t2m": dict(label="2m気温", unit="℃", lv=[-4, -3, -2, -1, -0.5, 0.5, 1, 2, 3, 4], cmap="RdBu_r",
+    "t2m": dict(label="2m気温", unit="℃", lv=[-3, -2, -1, -0.5, 0.5, 1, 2, 3], cmap="RdBu_r", pal="bo",
                 up=("Reds", "高い"), lo=("Blues", "低い")),
-    "prate": dict(label="降水量", unit="mm/日", lv=[-3, -2, -1, -0.5, -0.25, 0.25, 0.5, 1, 2, 3], cmap="BrBG",
+    "prate": dict(label="降水量", unit="mm/日", lv=[-2, -1, -0.5, -0.25, 0.25, 0.5, 1, 2], cmap="BrBG", pal="br_gr",
                   up=("Greens", "多い"), lo=("YlOrBr", "少ない")),
-    "z500": dict(label="500hPa高度", unit="gpm", lv=[-90, -60, -30, -15, -7.5, 7.5, 15, 30, 60, 90], cmap="RdBu_r",
+    "z500": dict(label="500hPa高度", unit="gpm", lv=[-60, -40, -20, -10, 10, 20, 40, 60], cmap="RdBu_r", pal="bo",
                  up=("Reds", "高い"), lo=("Blues", "低い")),
-    "sst": dict(label="海面水温", unit="℃", lv=[-3, -2, -1, -0.5, -0.25, 0.25, 0.5, 1, 2, 3],
-                cmap="RdBu_r", up=("Reds", "高い"), lo=("Blues", "低い")),
+    "sst": dict(label="海面水温", unit="℃", lv=[-2, -1, -0.5, -0.25, 0.25, 0.5, 1, 2],
+                cmap="RdBu_r", pal="bo", up=("Reds", "高い"), lo=("Blues", "低い")),
     # 力学診断（流線関数・速度ポテンシャル・OLR。dyn.py / cps4_dyn.py）。北半球では ψ が正=高気圧性・負=低気圧性（南半球は逆）。
-    "psi850": dict(label="流線関数（850hPa）", unit="10⁶ m²/s", lv=[-8, -4, -2, -1, -0.5, 0.5, 1, 2, 4, 8], cmap="RdBu_r",
+    "psi850": dict(label="流線関数（850hPa）", unit="10⁶ m²/s", lv=[-8, -4, -2, -1, 1, 2, 4, 8], cmap="RdBu_r", pal="bo",
                    up=("Reds", "正（高気圧性）"), lo=("Blues", "負（低気圧性）")),
-    "psi200": dict(label="流線関数（200hPa）", unit="10⁶ m²/s", lv=[-20, -10, -5, -2, -1, 1, 2, 5, 10, 20], cmap="RdBu_r",
+    "psi200": dict(label="流線関数（200hPa）", unit="10⁶ m²/s", lv=[-30, -20, -10, -5, 5, 10, 20, 30], cmap="RdBu_r", pal="bo",
                    up=("Reds", "正（高気圧性）"), lo=("Blues", "負（低気圧性）")),
-    "chi200": dict(label="速度ポテンシャル（200hPa）", unit="10⁶ m²/s", lv=[-6, -4, -2, -1, -0.5, 0.5, 1, 2, 4, 6], cmap="PuOr_r",
+    "chi200": dict(label="速度ポテンシャル（200hPa）", unit="10⁶ m²/s", lv=[-6, -4, -2, -1, 1, 2, 4, 6], cmap="PuOr_r", pal="pu_or",
                    up=("Oranges", "正（収束）"), lo=("Purples", "負（発散）")),
-    "olr": dict(label="OLR（外向き長波放射）", unit="W/m²", lv=[-30, -20, -10, -5, -2.5, 2.5, 5, 10, 20, 30], cmap="BrBG_r",
+    "olr": dict(label="OLR（外向き長波放射）", unit="W/m²", lv=[-40, -30, -20, -10, 10, 20, 30, 40], cmap="BrBG_r", pal="bo",
                 up=("YlOrBr", "高い（不活発）"), lo=("GnBu", "低い（活発）")),
-    "pot5": dict(label="海面付近の水温(5m)", unit="℃", lv=[-3, -2, -1, -0.5, -0.25, 0.25, 0.5, 1, 2, 3],
-                 cmap="RdBu_r", up=("Reds", "高い"), lo=("Blues", "低い")),
+    "pot5": dict(label="海面付近の水温(5m)", unit="℃", lv=[-2, -1, -0.5, -0.25, 0.25, 0.5, 1, 2],
+                 cmap="RdBu_r", pal="bo", up=("Reds", "高い"), lo=("Blues", "低い")),
 }
 PROB_LV = [0, 33.4, 40, 50, 60, 70, 80, 90, 100.1]
 
@@ -82,12 +84,20 @@ def period_label(init, leads):
     return f"{month(leads[0])}〜{month(leads[-1])}月の{len(leads)}か月平均"
 
 
-def _anom_cmap(lv, name):
-    cm = plt.get_cmap(name)
-    n = len(lv) + 1
-    cols = [cm(x) for x in np.linspace(0.02, 0.98, n)]
-    cols[n // 2] = (1, 1, 1, 1)               # 0付近は白
-    return ListedColormap(cols), BoundaryNorm(lv, n)
+# 偏差の配色（白に近い→濃い）。気象庁(TCC)の偏差図に合わせる
+PALETTES = {
+    "bo": (["#bff2ff", "#7fc4ff", "#3f86ff", "#0a3cff"], ["#fff0b0", "#ffd070", "#ff9a1c", "#e85a10"]),       # 青（負）〜橙（正）
+    "br_gr": (["#fdf0c0", "#e8c880", "#c89040", "#8a5a10"], ["#d4f0c8", "#8fd8a0", "#3fb070", "#0a7a4a"]),       # 茶（少）〜緑（多）
+    "pu_or": (["#e6d8ff", "#c0a0f0", "#8a60d8", "#5a2aa8"], ["#fff0b0", "#ffd070", "#ff9a1c", "#e85a10"]),      # 紫（負）〜橙（正）
+}
+
+
+def _anom_cmap(lv, pal="bo"):
+    """偏差の配色と階級。lv は0をはさんで対称な階級境界（中央の階級は白）。端の外側は延長（矢印）で表す。"""
+    neg, pos = PALETTES[pal]
+    side = len(lv) // 2
+    pick = lambda cols: [cols[int(round(i * (len(cols) - 1) / max(side - 1, 1)))] for i in range(side)]
+    return ListedColormap(pick(neg)[::-1] + ["#ffffff"] + pick(pos)), BoundaryNorm(lv, len(lv) + 1)
 
 
 def _prob_cmap(name):
@@ -100,11 +110,28 @@ def _ax(fig, rect, region):
     r = REGIONS[region]
     ax = fig.add_axes(rect, projection=r["proj"]())
     ax.set_extent(r["extent"], crs=PC) if r["extent"] else ax.set_global()
-    ax.add_feature(cfeature.LAND.with_scale("110m"), facecolor="#f4f1e8", zorder=0)
-    ax.coastlines(resolution="110m", linewidth=0.5, color="#555555", zorder=6)
-    ax.gridlines(draw_labels=False, linewidth=0.3, color="#999999", alpha=0.6,
-                 xlocs=range(-180, 181, 30), ylocs=range(-80, 81, 10))
+    ax.coastlines(resolution="110m", linewidth=1.3, color="#666666", zorder=6)
+    xl, yl = r["grid"]
+    try:
+        gl = ax.gridlines(draw_labels=True, linewidth=0.5, color="#888888", alpha=0.7, linestyle=":", xlocs=list(xl), ylocs=list(yl), zorder=3)
+        gl.top_labels = False
+        gl.right_labels = False
+        gl.rotate_labels = False
+        gl.xlabel_style = gl.ylabel_style = dict(size=8)
+    except Exception:                       # 投影によってラベルを付けられないときは格子だけ
+        ax.gridlines(draw_labels=False, linewidth=0.5, color="#888888", alpha=0.7, linestyle=":", xlocs=list(xl), ylocs=list(yl))
     return ax
+
+
+def _smooth(ff, lon, deg=2.0):
+    """等値線用の軽い平滑化（欠測を無視した正規化つき。細かいノイズの等値線を減らす）。経度方向は周期、緯度方向は端をそのまま。"""
+    sig = max(deg / max(abs(float(lon[1] - lon[0])), 1e-6), 0.5)
+    m = np.isfinite(ff).astype("float64")
+    num = ndimage.gaussian_filter(np.where(np.isfinite(ff), ff, 0.0), sig, mode=("nearest", "wrap"))
+    den = ndimage.gaussian_filter(m, sig, mode=("nearest", "wrap"))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = num / den
+    return np.where(m > 0, out, np.nan)
 
 
 def _wrap(field, lon):
@@ -208,31 +235,51 @@ def render(var, region, anom, pu, pl, n_members, lat, lon, *, init, label, out_p
     rg = REGIONS[region]
     fig = plt.figure(figsize=rg["fig"], dpi=100)
     y, h = rg["rect_y"]
-    rects = [[0.01, y, 0.31, h], [0.345, y, 0.31, h], [0.68, y, 0.31, h]]
-    cm_a, nm_a = _anom_cmap(v["lv"], v["cmap"])
+    rects = [[0.035, y, 0.29, h], [0.36, y, 0.29, h], [0.685, y, 0.29, h]]
+    cm_a, nm_a = _anom_cmap(v["lv"], v["pal"])
     cm_u, nm_u = _prob_cmap(v["up"][0])
     cm_l, nm_l = _prob_cmap(v["lo"][0])
     panels = [
-        (anom, cm_a, nm_a, f"偏差（{v['unit']}）", "max", f"{v['label']}の偏差（気候値との差）"),
+        (anom, cm_a, nm_a, f"偏差（{v['unit']}）", "both", f"{v['label']}の偏差（気候値との差）"),
         (pu * 100, cm_u, nm_u, "確率（%）", "neither", f"{v['label']}が「{v['up'][1]}」側（上位1/3）の確率"),
         (pl * 100, cm_l, nm_l, "確率（%）", "neither", f"{v['label']}が「{v['lo'][1]}」側（下位1/3）の確率"),
     ]
+    lv = np.array(v["lv"], dtype="float64")
     for rect, (f, cm, nm, cl, ext, title) in zip(rects, panels):
         ax = _ax(fig, rect, region)
         ff, ll = _wrap(f, lon)
-        im = ax.pcolormesh(ll, lat, np.ma.masked_invalid(ff), cmap=cm, norm=nm, transform=PC,
-                           shading="nearest", zorder=2)
-        ax.set_title(title, fontsize=11)
-        cb = fig.colorbar(im, ax=ax, orientation="horizontal", pad=0.04, fraction=0.045, aspect=30)
+        ma = np.ma.masked_invalid(ff)
+        if ext == "both":                                         # 偏差: 塗りつぶし等値線＋等値線（0は太線・負は破線・ラベルつき）
+            lvl = np.concatenate([[min(-1e9, float(np.nanmin(ff)) - 1)], lv, [max(1e9, float(np.nanmax(ff)) + 1)]])
+            ax.contourf(ll, lat, ma, levels=lvl, colors=[cm(i) for i in range(len(lv) + 1)], transform=PC, zorder=2)
+            sm = np.ma.masked_invalid(_smooth(ff, ll))
+            neg, pos = lv[lv < 0][:-1], lv[lv > 0][1:]                 # 最内側（白の階級の境目）は省く
+            kw = dict(colors="k", transform=PC, zorder=4)
+            ax.contour(ll, lat, sm, levels=neg, linestyles="dashed", linewidths=0.5, **kw)
+            ax.contour(ll, lat, sm, levels=pos, linestyles="solid", linewidths=0.6, **kw)
+            ax.contour(ll, lat, sm, levels=[0.0], linestyles="solid", linewidths=1.4, **kw)
+            cs = ax.contour(ll, lat, sm, levels=list(neg) + list(pos), linewidths=0, **kw)
+            try:
+                ax.clabel(cs, inline=True, fontsize=7, fmt="%g")
+            except Exception:                                      # 等値線が無い図ではラベルを付けない
+                pass
+            im = plt.cm.ScalarMappable(norm=nm, cmap=cm)
+        else:
+            im = ax.pcolormesh(ll, lat, ma, cmap=cm, norm=nm, transform=PC, shading="nearest", zorder=2)
+        ax.set_title(title.replace("が「", "が\n「") if len(title) > 24 else title, fontsize=11.5)      # 長い題は折り返す
+        cb = fig.colorbar(im, ax=ax, orientation="horizontal", pad=0.07, fraction=0.045, aspect=30, extend=ext)
         cb.set_label(cl, fontsize=9)
         if "確率" in cl:
             cb.set_ticks([0, 33.4, 40, 50, 60, 70, 80, 90, 100])
             cb.set_ticklabels(["0", "33", "40", "50", "60", "70", "80", "90", "100"])
-        cb.ax.tick_params(labelsize=8)
+        else:
+            cb.set_ticks(list(lv))
+            cb.set_ticklabels([f"{x:g}" for x in lv])
+        cb.ax.tick_params(labelsize=9)
     t0 = dt.datetime.strptime(init, "%Y%m%d")
     title_text = title_text or f"CFSv2 {t0:%Y年%m月%d日} 00Z 初期値"
     fig.suptitle(f"{title_text}  {label}  ［{REGIONS[region]['label']}］",
-                 fontsize=13, y=0.97)
+                 fontsize=15, y=0.975)
     member_text = member_text or f"メンバー{n_members}（00Z）のため確率は25%刻み。"
     source_text = source_text or "NOAA/NCEP CFSv2 を加工して作成（NOAAの推奨を示すものではない）。"
     foot = (f"{source_text}{member_text}\n"

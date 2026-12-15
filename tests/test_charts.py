@@ -14,8 +14,11 @@ def test_期間ラベルは暦月になる():
 
 def test_カラーマップの区間数が合う():
     for v in charts.VARS.values():
-        cm, nm = charts._anom_cmap(v["lv"], v["cmap"])
+        cm, nm = charts._anom_cmap(v["lv"], v["pal"])
         assert cm.N == len(v["lv"]) + 1
+        lv = v["lv"]
+        assert lv == sorted(lv) and all(abs(x + y) < 1e-9 for x, y in zip(lv, lv[::-1]))       # 0をはさんで対称（中央は白の階級）
+        assert cm(len(lv) // 2)[:3] == (1.0, 1.0, 1.0)
 
 
 def test_週平均の窓ラベル():
