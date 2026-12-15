@@ -2,7 +2,7 @@
 // app.js が作る画面（M・S・render・change・periodsOf・IMG_DIR などの共通の名前）を使い、一覧のときだけ、変数ごとの図を縦に並べて表示する。
 (function () {
   "use strict";
-  const LIST_VARS = [["psi200", "流線関数（200hPa）"], ["psi850", "流線関数（850hPa）"], ["chi200", "速度ポテンシャル（200hPa）・OLR・流線関数"], ["olr", "OLR"], ["sst", "海面水温"], ["pot5", "海面付近(5m)の水温"]];
+  const LIST_VARS = [["olrpsi850", "OLR偏差＋850hPa流線関数偏差"], ["psi200", "流線関数（200hPa）"], ["psi850", "流線関数（850hPa）"], ["chi200", "速度ポテンシャル（200hPa）・OLR・流線関数"], ["olr", "OLR"], ["sst", "海面水温"], ["pot5", "海面付近(5m)の水温"]];
   const KEY = "jmaViewMode";
   let mode = "frame";
   try { mode = localStorage.getItem(KEY) === "list" ? "list" : "frame"; } catch (e) { /* 使えないときは既定 */ }

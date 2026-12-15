@@ -1,9 +1,9 @@
 """流線関数・速度ポテンシャル・OLR・海面水温の予報（偏差）を、気象庁の「速報」の図と同じ表示形式で描く（地域キー "jma"）。
 
 表示形式（気象庁 https://www.data.jma.go.jp/cpd/diag/sokuho/ の月平均図に合わせる）:
-  - 緯度 60°S〜60°N の横長の地図。経度は流線関数・OLR が 30°W→330°（30°W）、海面水温が 30°E→0°（太平洋中心）。灰色の太い海岸線・30度ごとの格子。
-  - 陰影＝偏差（上に水平のカラーバー。青=負・赤=正）。流線関数は、予報の流線関数（全成分）の**等値線**（負は破線・正は実線・0は太線）と、**H・L**（高気圧性・低気圧性の中心）を重ねる。
-    等値線の間隔: 200hPa は 10×10⁶m²/s・850hPa は 2.5×10⁶m²/s。海面水温は偏差の等値線（0.5℃ごと）。
+  - 緯度 80°S〜80°N（海面水温だけ60°S〜60°N）の横長の地図。経度は流線関数・OLR が 30°W→330°（30°W）、海面水温が 30°E→0°（太平洋中心）。灰色の太い海岸線・格子。タイトルは上に大きく・カラーバーは下。
+  - 陰影＝偏差（青=負・橙=正・中央の白は小さい偏差）。OLR は ±10/20/30/40 W/m²（暖色=対流不活発）。流線関数は**偏差の等値線**（負は破線・正は実線・0は太線・ラベルつき。850hPa は1×10⁶m²/s毎・200hPa は5毎）。
+    OLR偏差（陰影）＋850hPa流線関数偏差（等値線）の複合図（変数名 olrpsi850）も作る。海面水温は偏差の等値線（0.5℃ごと）。
   - 気象庁の図は実況の平年差（平年値は1991〜2020年の平均）。**この図は予報**で、偏差の基準は**モデル自身の気候値**（CFSv2: 2019–2025年の運用予報・CPS4: 1993–2020年のハインドキャスト）。
 入力: data/monthly_dyn_{初期日}.npz・data/monthly_{初期日}.npz（CFS）／data/cps4_{基準日}_{変数}.npz（CPS4）。
 出力: output/{cfsv2|cps4}_{初期日}_{変数}_{期間}_jma.png
@@ -32,14 +32,14 @@ ccrs = charts.ccrs
 cfeature = charts.cfeature
 
 SPECS = {
-    "psi200": dict(name="月平均200hPa流線関数", unit="1x10⁶m²/s", lv=np.arange(-24, 25, 4), cont=10.0, lab=40.0, hl=True, wide="W"),
-    "psi850": dict(name="月平均850hPa流線関数", unit="1x10⁶m²/s", lv=np.arange(-12, 13, 2), cont=2.5, lab=10.0, hl=True, wide="W"),
+    "psi200": dict(name="月平均200hPa流線関数", unit="1x10⁶m²/s", lv=np.array([-30, -20, -10, 10, 20, 30]), cont=5.0, lab=20.0, hl=False, wide="W"),
+    "psi850": dict(name="月平均850hPa流線関数", unit="1x10⁶m²/s", lv=np.array([-6, -4, -2, 2, 4, 6]), cont=1.0, lab=3.0, hl=False, wide="W"),
     "chi200": dict(name="月平均200hPa速度ポテンシャル", unit="1x10⁶m²/s", lv=np.arange(-8, 9, 2), cont=2.0, lab=None, hl=False, wide="W"),
-    "olr": dict(name="月平均OLR", unit="W/m²", lv=np.arange(-60, 61, 10), cont=None, lab=None, hl=False, wide="W"),
+    "olr": dict(name="月平均OLR", unit="W/m²", lv=np.array([-40, -30, -20, -10, 10, 20, 30, 40]), cont=None, lab=None, hl=False, wide="W"),
     "sst": dict(name="月平均海面水温", unit="℃", lv=np.arange(-5.5, 5.6, 0.5), cont=0.5, lab=1.0, hl=False, wide="P", contour_anom=True),
     "pot5": dict(name="月平均海面付近(5m)の水温", unit="℃", lv=np.arange(-5.5, 5.6, 0.5), cont=0.5, lab=1.0, hl=False, wide="P", contour_anom=True),
 }
-CONT_NOTE = {"psi200": "等値線の間隔は10x10⁶m²/s毎（予報の流線関数）。", "psi850": "等値線の間隔は2.5x10⁶m²/s毎（予報の流線関数）。",
+CONT_NOTE = {"psi200": "等値線は偏差の5x10⁶m²/s毎（0は太線・負は破線）。", "psi850": "等値線は偏差の1x10⁶m²/s毎（0は太線・負は破線）。",
              "chi200": "等値線の間隔は2x10⁶m²/s毎（予報の速度ポテンシャル）。", "olr": "", "sst": "等値線は偏差の0.5℃毎。", "pot5": "等値線は偏差の0.5℃毎。"}
 
 
@@ -79,71 +79,89 @@ def extrema(full, lat, lon, interval):
     return out
 
 
-def render(var, anom, full, lat, lon, *, title, note_lines, out_path):
+def cmap_ref(side):
+    """気象庁(TCC)の偏差図の配色。中央の階級は白、負は青系・正は橙系。side=片側の階級数（端の延長部を含む）。"""
+    blues = ["#bff2ff", "#7fc4ff", "#3f86ff", "#0a3cff"]      # 白に近い→濃い
+    oranges = ["#fff0b0", "#ffd070", "#ff9a1c", "#e85a10"]
+    pick = lambda cols: [cols[int(round(i * (len(cols) - 1) / max(side - 1, 1)))] for i in range(side)]
+    neg = pick(blues)[::-1]
+    return ListedColormap(neg + ["#ffffff"] + pick(oranges))
+
+
+def render(var, anom, full, lat, lon, *, title, note_lines, out_path, subtitle="", cfield=None, cspec=None, unit_note=None):
+    """偏差の陰影（var の仕様）＋等値線。気象庁(TCC)の図に合わせ、緯度は±80°（海面水温は±60°）・カラーバーは下・タイトルは上に大きく置く。
+    cfield を渡すと、その場（偏差）を等値線にする（OLR偏差＋850hPa流線関数偏差の複合図）。cspec=dict(cont=刻み, lab=ラベル間隔)。"""
     sp = SPECS[var]
     wide = sp["wide"] == "P"
     start, cl = (30.0, 195.0) if wide else (-30.0, 150.0)
-    sel = (lat >= -60) & (lat <= 60)
+    lat_max = 60 if wide else 80
+    sel = (lat >= -lat_max) & (lat <= lat_max)
     la = lat[sel]
-    A, lo = _shift(anom[sel], lon, start)
-    F, _ = _shift(full[sel], lon, start)
-    A = np.concatenate([A, A[:, :1]], axis=1)
-    F = np.concatenate([F, F[:, :1]], axis=1)
-    lo = np.concatenate([lo, [lo[0] + 360.0]]) - cl                   # 地図座標（中心経度からの経度）で描く
-    fig = plt.figure(figsize=(13.0, 6.9), dpi=100)
-    ax = fig.add_axes([0.05, 0.255, 0.91, 0.62], projection=ccrs.PlateCarree(central_longitude=cl))
+
+    def prep(f):
+        g, lo_ = _shift(f[sel], lon, start)
+        return np.concatenate([g, g[:, :1]], axis=1), np.concatenate([lo_, [lo_[0] + 360.0]]) - cl     # 地図座標（中心経度からの経度）で描く
+    A, lo = prep(anom)
+    fig = plt.figure(figsize=(13.0, 8.3), dpi=100)
+    ax = fig.add_axes([0.05, 0.30, 0.91, 0.585], projection=ccrs.PlateCarree(central_longitude=cl))
     half = 165 if wide else 180
     ax.set_xlim(-half, half)
-    ax.set_ylim(-60, 60)
+    ax.set_ylim(-lat_max, lat_max)
     lv = sp["lv"]
-    cm = cmap_bwr(len(lv) + 1) if sp.get("contour_anom") else cmap_for(len(lv) + 1)
+    side = len(lv) // 2
+    cm = cmap_bwr(len(lv) + 1) if sp.get("contour_anom") else cmap_ref(side)
     norm = BoundaryNorm(lv, len(lv) + 1)
-    cs = ax.contourf(lo, la, np.ma.masked_invalid(A), levels=np.concatenate([[min(-1e3, float(np.nanmin(A)) - 1)], lv, [max(1e3, float(np.nanmax(A)) + 1)]]), colors=[cm(i) for i in range(len(lv) + 1)], zorder=1)
-    ax.add_feature(cfeature.LAND.with_scale("110m"), facecolor="none", zorder=2)
+    ax.contourf(lo, la, np.ma.masked_invalid(A), levels=np.concatenate([[min(-1e3, float(np.nanmin(A)) - 1)], lv, [max(1e3, float(np.nanmax(A)) + 1)]]), colors=[cm(i) for i in range(len(lv) + 1)], zorder=1)
     ax.coastlines(resolution="110m", linewidth=2.0, color="#666666", zorder=6)
-    gl = ax.gridlines(draw_labels=False, linewidth=0.5, color="#888888", alpha=0.6, linestyle=":",
-                      xlocs=np.arange(-180, 361, 30), ylocs=np.arange(-60, 61, 30), zorder=3)
-    # 等値線
-    if sp.get("cont"):
-        src = ndimage.gaussian_filter(np.nan_to_num(A), 1.0) if sp.get("contour_anom") else F      # 海面水温の等値線は、海岸付近の細かい乱れを抑えるため軽く平滑化
+    ax.gridlines(draw_labels=False, linewidth=0.5, color="#888888", alpha=0.6, linestyle=":",
+                 xlocs=np.arange(-180, 361, 30), ylocs=np.arange(-60, 61, 30) if wide else np.arange(-60, 61, 20), zorder=3)
+    # 等値線（偏差）: 0は太線・負は破線・正は実線。ラベルは lab おきに入れる
+    if cfield is not None:
+        src, _ = prep(cfield)
+        step, lab = cspec["cont"], cspec.get("lab")
+        thin = 0.6
+    elif sp.get("cont"):
+        src = ndimage.gaussian_filter(np.nan_to_num(A), 1.0) if sp.get("contour_anom") else A     # 海面水温の等値線は、海岸付近の細かい乱れを抑えるため軽く平滑化
         if sp.get("contour_anom"):
             src = np.where(np.isfinite(A), src, np.nan)
-        step = sp["cont"]
+        step, lab = sp["cont"], sp.get("lab")
+        thin = 0.7
+    else:
+        src = None
+    if src is not None:
+        ms = np.ma.masked_invalid(src)
         levels = np.arange(np.floor(np.nanmin(src) / step) * step, np.nanmax(src) + step, step)
-        levels = levels[np.abs(levels) < 1e6]
-        neg = [l for l in levels if l < 0]
-        pos = [l for l in levels if l > 0]
+        neg = [l for l in levels if l < -1e-9]
+        pos = [l for l in levels if l > 1e-9]
         kw = dict(colors="k", zorder=4)
         if neg:
-            ax.contour(lo, la, np.ma.masked_invalid(src), levels=neg, linestyles="dashed", linewidths=0.8, **kw)
+            ax.contour(lo, la, ms, levels=neg, linestyles="dashed", linewidths=thin, **kw)
         if pos:
-            ax.contour(lo, la, np.ma.masked_invalid(src), levels=pos, linestyles="solid", linewidths=0.9, **kw)
-        z = ax.contour(lo, la, np.ma.masked_invalid(src), levels=[0.0], linestyles="solid", linewidths=(1.2 if sp.get("contour_anom") else 2.0), **kw)
-        if sp.get("lab"):
-            labl = [l for l in levels if abs(l / sp["lab"] - round(l / sp["lab"])) < 1e-6]
-            c2 = ax.contour(lo, la, np.ma.masked_invalid(src), levels=labl, linewidths=0, colors="k", zorder=4)
-            ax.clabel(c2, labl, inline=True, fontsize=8, fmt="%g")
-    # H・L
-    if sp.get("hl"):
-        for (y, x, m) in extrema(F[:, :-1], la, lo[:-1], sp["cont"] * 2.0):
-            ax.text(((x - start) % 360) + start - cl, y, m, fontsize=13, family="serif", ha="center", va="center", zorder=7,
-                    bbox=dict(boxstyle="square,pad=0.05", fc="white", ec="none", alpha=0.0))
+            ax.contour(lo, la, ms, levels=pos, linestyles="solid", linewidths=thin + 0.1, **kw)
+        ax.contour(lo, la, ms, levels=[0.0], linestyles="solid", linewidths=2.0, **kw)
+        if lab:
+            labl = [l for l in levels if abs(l / lab - round(l / lab)) < 1e-6]
+            c2 = ax.contour(lo, la, ms, levels=labl, linewidths=0, colors="k", zorder=4)
+            ax.clabel(c2, labl, inline=True, fontsize=9, fmt="%g")
     # 軸の目盛り
     xs = np.arange(-half, half + 1, 30)
     ax.set_xticks(xs)
-    ax.set_xticklabels([_lon_label(x + cl) for x in xs], fontsize=10)
-    ax.set_yticks([-60, -30, 0, 30, 60])
-    ax.set_yticklabels(["60°S", "30°S", "0°" if not wide else "EQ", "30°N", "60°N"], fontsize=10)
+    ax.set_xticklabels([_lon_label(x + cl) for x in xs], fontsize=11)
+    yt = [-60, -30, 0, 30, 60] if wide else [-80, -60, -40, -20, 0, 20, 40, 60, 80]
+    ax.set_yticks(yt)
+    ax.set_yticklabels([("EQ" if y == 0 else f"{abs(y)}°{'N' if y > 0 else 'S'}") for y in yt], fontsize=11)
     ax.xaxis.set_ticks_position("both")
     ax.yaxis.set_ticks_position("both")
-    # カラーバー（上）
-    cax = fig.add_axes([0.05, 0.915, 0.56, 0.027])
-    cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cm), cax=cax, orientation="horizontal", extend="both", ticks=lv[::2] if len(lv) > 13 else lv)
-    cb.ax.tick_params(labelsize=9)
-    fig.text(0.63, 0.9285, f"anomalies({sp['unit']})", fontsize=10, va="center")
-    fig.text(0.05, 0.205, title, fontsize=13, fontweight="bold", va="top")
+    # カラーバー（下）
+    cax = fig.add_axes([0.12, 0.205, 0.62, 0.024])
+    fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cm), cax=cax, orientation="horizontal", extend="both", ticks=lv).ax.tick_params(labelsize=11)
+    fig.text(0.755, 0.217, f"({sp['unit']})" if not unit_note else unit_note, fontsize=11, va="center")
+    # タイトル（上に大きく）
+    fig.text(0.5, 0.968, title, fontsize=19, ha="center", va="center")
+    if subtitle:
+        fig.text(0.5, 0.925, subtitle, fontsize=11, ha="center", va="center", color="#333333")
     note_lines = [seg for line in note_lines for seg in textwrap.wrap(line, 150)]
-    fig.text(0.05, 0.168, "\n".join(note_lines), fontsize=8.2, color="#444444", va="top", linespacing=1.45)
+    fig.text(0.05, 0.145, "\n".join(note_lines), fontsize=8.4, color="#444444", va="top", linespacing=1.45)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path)
     plt.close(fig)
@@ -151,7 +169,7 @@ def render(var, anom, full, lat, lon, *, title, note_lines, out_path):
 
 # ------------------------------------------------------------------ 速度ポテンシャルの複合図（気象庁の「異常気象分析検討会」の図の形式）
 A_EARTH = 6.371e6
-OLR_LV = np.array([-40, -32, -24, -16, -8, 8, 16, 24, 32, 40])
+OLR_LV = np.array([-40, -30, -20, -10, 10, 20, 30, 40])
 
 
 def divergent_wind(chi_anom, lat, lon):
@@ -191,7 +209,7 @@ def render_chi_composite(chi, psi, olr, lat, lon, *, title, note_lines, out_path
         wx[np.abs(lat) < 10], wy[np.abs(lat) < 10] = np.nan, np.nan       # 赤道付近は理論が成り立たない
         wafx, _ = prep(wx)
         wafy, _ = prep(wy)
-    cm = cmap_for(len(OLR_LV) + 1)
+    cm = cmap_ref(len(OLR_LV) // 2)
     norm = BoundaryNorm(OLR_LV, len(OLR_LV) + 1)
     fig = plt.figure(figsize=(9.6, 11.4), dpi=100)
     axes = [fig.add_axes([0.07, 0.505, 0.9, 0.395], projection=ccrs.PlateCarree(central_longitude=cl)),
@@ -253,7 +271,7 @@ def render_chi_composite(chi, psi, olr, lat, lon, *, title, note_lines, out_path
     note_lines = [seg for line in note_lines for seg in textwrap.wrap(line, 100)]
     fig.text(0.07, 0.05, "\n".join(note_lines), fontsize=8.0, color="#444444", va="top", linespacing=1.45)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    fig.savefig(out_path)
+    fig.savefig(out_path, bbox_inches="tight", pad_inches=0.25)
     plt.close(fig)
 
 
@@ -346,8 +364,15 @@ def run(series, init, only=None):
                                      title=f"200hPa速度ポテンシャル・流線関数の平年差（予報: {labels[p]}）\n{head}", note_lines=note, out_path=path)
                 n += 1
                 continue
-            render(var, anom, full, lat, lon, title=f"{sp['name']}・平年差（予報: {labels[p]}）　{head}", note_lines=note, out_path=path)
+            render(var, anom, full, lat, lon, title=f"{sp['name']}・平年差（予報: {labels[p]}）", subtitle=head, note_lines=note, out_path=path)
             n += 1
+            if var == "olr" and "psi850" in data:      # OLR偏差（陰影）＋850hPa流線関数偏差（等値線）
+                note2 = [f"陰影: OLR偏差（暖色=対流不活発・寒色=対流活発）、等値線: 850hPa流線関数偏差（1x10⁶m²/s毎・0は太線・負は破線）。{labels[p]}の予報。",
+                         f"{source}{basis}", note[2]] + (note[3:] if series == "cps4" else [])
+                render("olr", anom, full, lat, lon, title=f"OLR平年偏差（陰影）＋850hPa流線関数平年偏差（等値線）　予報: {labels[p]}", subtitle=head,
+                       note_lines=note2, cfield=data["psi850"][p]["anom"], cspec=dict(cont=1.0, lab=3.0),
+                       out_path=os.path.join(charts.OUT, f"{prefix}_{init}_olrpsi850_{p}_jma.png"))
+                n += 1
     print(f"{series} {init}: 気象庁形式の図 {n}枚", flush=True)
 
 

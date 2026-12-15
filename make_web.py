@@ -44,7 +44,8 @@ SERIES = [
 ]
 DOCS = [("GUIDE.md", "guide.html", "長期予報の図 かんたんガイド", [("manual.html", "操作マニュアル")]),
         ("MANUAL.md", "manual.html", "長期予報の図 操作マニュアル", [("guide.html", "使い方ガイド")])]
-REGIONS = {"asia": "東アジア", "global": "全球", "jma": "気象庁形式（60°S–60°N）"}
+REGIONS = {"asia": "東アジア", "global": "全球", "jma": "気象庁形式"}
+COMBO_VARS = {"olrpsi850": "OLR偏差＋850hPa流線関数偏差"}      # jma_style.py の複合図（charts.VARS にはない）
 RE_CFS = re.compile(r"^cfsv2_(\d{8})_([a-z0-9]+)_([A-Za-z0-9]+)_(asia|global|jma)(_lag)?\.png$")
 RE_CLIM = re.compile(r"^clim_(cfs_week|cfs_month|cps4|ecmwf)_(\d{8})_([a-z0-9]+)_([A-Za-z0-9\-]+)_(asia|global)\.png$")      # 気候値の図（climview.py）
 RE_PT = re.compile(r"^pt_(cfs_week|cfs_month|cps4|ecmwf)_(\d{8})\.json$")                                                    # 地点の数値（climview.py）
@@ -88,11 +89,11 @@ def build(out_dir=OUT):
         if not c:
             continue
         sid, init, var, period, region = c
-        if var not in charts.VARS:
+        if var not in charts.VARS and var not in COMBO_VARS:
             continue
         it = series[sid]["inits"].setdefault(init, {"init": init, "label": init_text(init, sid in ("cps4", "ecmwf")),
                                                     "vars": {}, "periods": {}, "files": {}})
-        it["vars"][var] = charts.VARS[var]["label"]
+        it["vars"][var] = COMBO_VARS[var] if var in COMBO_VARS else charts.VARS[var]["label"]
         it["periods"][period] = period_text(sid, init, period)
         it["files"][f"{var}|{period}|{region}"] = fn
     climf, pts, dists, teles = {}, {}, {}, {}
