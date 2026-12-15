@@ -43,7 +43,7 @@
   | ジョブ | 実行 | 内容 |
   |---|---|---|
   | `com.masahiro.long_range_charts_cfs` | 毎週金曜 10:00 | NOAA CFSv2 の取得 → 作図 → 公開サイトの更新（`pipeline.py`） |
-  | `com.masahiro.long_range_charts_cps4` | 毎月11日 18:00 | JMA CPS4・ECMWF（C3S）の取得 → 作図 → 公開（`pipeline.py --cps4`） |
+  | `com.masahiro.long_range_charts_cps4` | 毎月11日 20:00 | JMA CPS4・ECMWF（C3S）の取得 → 作図 → 公開（`pipeline.py --cps4`） |
 
   どちらも `caffeinate -i` 付き。公開は Mac の `build_site.py --publish` が `gh-pages` へ直接push する。取得に数十分〜数時間かかり `data/` が約25GBあるため、外部から起動する方式に向かない。結果は `logs/last_run.json`・`logs/pipeline_YYYYMMDD.log`。
 - 気象庁の公式予報ではない。個々の日の天気は読めず、期間平均の傾向のみ。
