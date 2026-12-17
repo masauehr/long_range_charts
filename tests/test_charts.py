@@ -80,3 +80,24 @@ def test_CFS月平均の既定変数はclimの変数と一致する():
     import clim
     assert set(clim.VARS) <= set(charts.VARS)
     assert "sst" in charts.VARS and "sst" not in clim.VARS      # sst は CPS4（C3S）用
+
+
+def test_北半球の極座標図が描ける(tmp_path):
+    """極座標（polar）の領域で、緯度が降順（CPS4・ECMWFの並び）でも昇順（CFSの並び）でも図が作れる。"""
+    import numpy as np
+    lon = np.arange(0.0, 360.0, 5.0)
+    for lat in (np.arange(90.0, -91.0, -5.0), np.arange(-90.0, 91.0, 5.0)):
+        yy, xx = np.meshgrid(lat, lon, indexing="ij")
+        anom = 30 * np.sin(np.deg2rad(xx)) * np.cos(np.deg2rad(yy))
+        pu = np.clip(0.33 + anom / 100, 0, 1)
+        out = tmp_path / "polar.png"
+        charts.render("z500", "polar", anom, pu, 1 - pu, 4, lat, lon, init="20261210", label="12月の月平均", out_path=str(out))
+        assert out.stat().st_size > 10_000
+        out.unlink()
+
+
+def test_極座標の領域は正方形の3面になる():
+    rg = charts.REGIONS["polar"]
+    w, h = rg["fig"]
+    y, hh = rg["rect_y"]
+    assert abs(0.29 * w - hh * h) < 0.05          # 3面とも正方形（円が楕円にならない）

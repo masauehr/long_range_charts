@@ -42,6 +42,11 @@ REGIONS = {
                                                     standard_parallels=(25, 55))),
     "global": dict(label="全球", extent=None, fig=(15, 5.4), rect_y=(0.31, 0.55), grid=(range(-180, 181, 60), range(-60, 61, 30)),
                    proj=lambda: ccrs.Robinson(central_longitude=180)),
+    # 北半球の極座標（tenkizu_web の北半球図と同じ NorthPolarStereo・中心経度140°）。投影座標で描く（cartopy 0.26 の contourf(transform)・set_extent の不具合を避ける）。
+    # 3面とも正方形（15in×0.29 幅 = 4.35in 四方 → 7.1in の図で高さ0.613）になるよう rect_y を決めてある
+    "polar": dict(label="北半球（極座標）", polar=True, lat_min=20.0, clon=140.0, extent=None, fig=(15, 7.1), rect_y=(0.225, 0.613),
+                  grid=(range(-180, 180, 30), range(30, 90, 30)),
+                  proj=lambda: ccrs.NorthPolarStereo(central_longitude=140.0)),
 }
 # 変数: 名前 -> 表示名, 単位, 偏差の刻み, 上位/下位の色（上位=多い/高い側）
 VARS = {
@@ -108,7 +113,10 @@ def _prob_cmap(name):
 
 def _ax(fig, rect, region):
     r = REGIONS[region]
-    ax = fig.add_axes(rect, projection=r["proj"]())
+    proj = r["proj"]()
+    ax = fig.add_axes(rect, projection=proj)
+    if r.get("polar"):
+        return _polar_ax(ax, proj, r)
     ax.set_extent(r["extent"], crs=PC) if r["extent"] else ax.set_global()
     ax.coastlines(resolution="110m", linewidth=1.3, color="#666666", zorder=6)
     xl, yl = r["grid"]
@@ -120,6 +128,44 @@ def _ax(fig, rect, region):
         gl.xlabel_style = gl.ylabel_style = dict(size=8)
     except Exception:                       # 投影によってラベルを付けられないときは格子だけ
         ax.gridlines(draw_labels=False, linewidth=0.5, color="#888888", alpha=0.7, linestyle=":", xlocs=list(xl), ylocs=list(yl))
+    return ax
+
+
+def _quantize_png(path):
+    """PNGを256色パレットへ減色して容量を約1/3にする（塗り・線画主体なので見た目はほぼ変わらない。tenkizu_web と同じ処理のコピー）。"""
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    im = Image.open(path).convert("RGB")
+    im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, optimize=True)
+
+
+def _lon_text(lon):
+    x = ((lon + 180) % 360) - 180
+    return "0°" if abs(x) < 1e-9 else "180°" if abs(abs(x) - 180) < 1e-9 else f"{abs(int(round(x)))}°{'E' if x > 0 else 'W'}"
+
+
+def _polar_ax(ax, proj, r):
+    """北半球の極座標の軸。表示範囲は投影座標で指定（cartopy 0.26 では set_extent(crs=PC) が半球の一部に拡大されるため）。円形の境界・緯経度ラベルは手動。"""
+    from matplotlib.path import Path
+    lat_min, clon = r["lat_min"], r["clon"]
+    R = float(np.hypot(*proj.transform_point(clon, lat_min, PC)))
+    ax.set_extent([-R, R, -R, R], crs=proj)
+    th = np.linspace(0, 2 * np.pi, 120)
+    ax.set_boundary(Path(np.column_stack([np.sin(th), np.cos(th)]) * 0.5 + 0.5), transform=ax.transAxes)
+    ax.coastlines(resolution="110m", linewidth=1.1, color="#666666", zorder=6)
+    xl, yl = r["grid"]
+    ax.gridlines(crs=PC, draw_labels=False, linewidth=0.5, color="#888888", alpha=0.7, linestyle=":", xlocs=list(xl), ylocs=list(yl), zorder=3)
+    top = (clon + 180.0) % 360.0                                  # 図の真上の経度（中心経度が真下）
+    for lat in yl:
+        ax.text(top, lat + 1.0, f"{lat}°N", transform=PC, fontsize=8, color="#444444", ha="center", va="bottom", zorder=8,
+                bbox=dict(boxstyle="square,pad=0.05", fc="white", ec="none", alpha=0.6))
+    for lon in range(0, 360, 60):                                  # 縁の外側に経度
+        x, y = proj.transform_point(lon, lat_min, PC)
+        ha = "left" if x > 0.3 * R else "right" if x < -0.3 * R else "center"          # 円の外側へ向けて置く
+        va = "bottom" if y > 0.3 * R else "top" if y < -0.3 * R else "center"
+        ax.text(x * 1.03, y * 1.03, _lon_text(lon), transform=proj, fontsize=8, color="#333333", ha=ha, va=va, clip_on=False)
     return ax
 
 
@@ -245,28 +291,37 @@ def render(var, region, anom, pu, pl, n_members, lat, lon, *, init, label, out_p
         (pl * 100, cm_l, nm_l, "確率（%）", "neither", f"{v['label']}が「{v['lo'][1]}」側（下位1/3）の確率"),
     ]
     lv = np.array(v["lv"], dtype="float64")
+    polar = bool(rg.get("polar"))
+    if polar:                                                       # 自前で投影した座標（PX, PY）に描く。緯度は lat_min−3° 以北だけ（元の並び順は保つ）
+        iy = lat >= rg["lat_min"] - 3.0
+        lat_s = lat[iy]
+        ll = np.concatenate([lon, [360.0]])
+        p3 = rg["proj"]().transform_points(PC, *np.meshgrid(ll, lat_s))
+        gx, gy, tk = p3[..., 0], p3[..., 1], {}
     for rect, (f, cm, nm, cl, ext, title) in zip(rects, panels):
         ax = _ax(fig, rect, region)
-        ff, ll = _wrap(f, lon)
+        ff, ll = _wrap(f[iy] if polar else f, lon)
+        if not polar:
+            gx, gy, tk = ll, lat, dict(transform=PC)
         ma = np.ma.masked_invalid(ff)
         if ext == "both":                                         # 偏差: 塗りつぶし等値線＋等値線（0は太線・負は破線・ラベルつき）
             lvl = np.concatenate([[min(-1e9, float(np.nanmin(ff)) - 1)], lv, [max(1e9, float(np.nanmax(ff)) + 1)]])
-            ax.contourf(ll, lat, ma, levels=lvl, colors=[cm(i) for i in range(len(lv) + 1)], transform=PC, zorder=2)
+            ax.contourf(gx, gy, ma, levels=lvl, colors=[cm(i) for i in range(len(lv) + 1)], zorder=2, **tk)
             sm = np.ma.masked_invalid(_smooth(ff, ll))
             neg, pos = lv[lv < 0][:-1], lv[lv > 0][1:]                 # 最内側（白の階級の境目）は省く
-            kw = dict(colors="k", transform=PC, zorder=4)
-            ax.contour(ll, lat, sm, levels=neg, linestyles="dashed", linewidths=0.5, **kw)
-            ax.contour(ll, lat, sm, levels=pos, linestyles="solid", linewidths=0.6, **kw)
-            ax.contour(ll, lat, sm, levels=[0.0], linestyles="solid", linewidths=1.4, **kw)
-            cs = ax.contour(ll, lat, sm, levels=list(neg) + list(pos), linewidths=0, **kw)
+            kw = dict(colors="k", zorder=4, **tk)
+            ax.contour(gx, gy, sm, levels=neg, linestyles="dashed", linewidths=0.5, **kw)
+            ax.contour(gx, gy, sm, levels=pos, linestyles="solid", linewidths=0.6, **kw)
+            ax.contour(gx, gy, sm, levels=[0.0], linestyles="solid", linewidths=1.4, **kw)
+            cs = ax.contour(gx, gy, sm, levels=list(neg) + list(pos), linewidths=0, **kw)
             try:
                 ax.clabel(cs, inline=True, fontsize=7, fmt="%g")
             except Exception:                                      # 等値線が無い図ではラベルを付けない
                 pass
             im = plt.cm.ScalarMappable(norm=nm, cmap=cm)
         else:
-            im = ax.pcolormesh(ll, lat, ma, cmap=cm, norm=nm, transform=PC, shading="nearest", zorder=2)
-        ax.set_title(title.replace("が「", "が\n「") if len(title) > 24 else title, fontsize=11.5)      # 長い題は折り返す
+            im = ax.pcolormesh(gx, gy, ma, cmap=cm, norm=nm, shading="nearest", zorder=2, **tk)
+        ax.set_title(title.replace("が「", "が\n「") if len(title) > 24 else title, fontsize=11.5, pad=16 if polar else 6)      # 長い題は折り返す（極座標は上端の経度ラベルを避ける）
         cb = fig.colorbar(im, ax=ax, orientation="horizontal", pad=0.07, fraction=0.045, aspect=30, extend=ext)
         cb.set_label(cl, fontsize=9)
         if "確率" in cl:
@@ -292,6 +347,8 @@ def render(var, region, anom, pu, pl, n_members, lat, lon, *, init, label, out_p
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path)
     plt.close(fig)
+    if rg.get("polar"):                                   # 極座標図は公開サイトの容量（1GB目安）のため減色する
+        _quantize_png(out_path)
 
 
 def main():

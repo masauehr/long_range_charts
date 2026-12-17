@@ -13,6 +13,8 @@ def test_ファイル名の分類():
     assert c("cfsv2_20261112_pot5_M2_global.png") == ("cfs_month", "20261112", "pot5", "M2", "global")
     assert c("cps4_20261101_sst_L2-4_global.png") == ("cps4", "20261101", "sst", "L2-4", "global")
     assert c("cfsv2_20261112_t2m_M1_asia_lag.png") is None          # 月平均のラグ版は無い
+    assert c("cfsv2_20261112_t2m_M1_polar.png") == ("cfs_month", "20261112", "t2m", "M1", "polar")
+    assert c("cps4_20261101_olr_L2-4_polar.png") == ("cps4", "20261101", "olr", "L2-4", "polar")
     assert c("readme.txt") is None
 
 

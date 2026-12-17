@@ -201,7 +201,7 @@ def build_points(sid, init, lat, lon, labels, data):
 # ------------------------------------------------------------------ 実行
 def run(sid, init, regions=None, make_figs=True):
     lat, lon, labels, data, clim_text, source_text = load_source(sid, init)
-    regions = regions or list(charts.REGIONS)
+    regions = regions or [r for r in charts.REGIONS if not charts.REGIONS[r].get("polar")]      # 気候値の図は極座標を作らない
     n = 0
     if make_figs:
         for var, per in data.items():

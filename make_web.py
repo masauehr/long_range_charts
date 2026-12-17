@@ -44,14 +44,14 @@ SERIES = [
 ]
 DOCS = [("GUIDE.md", "guide.html", "長期予報の図 かんたんガイド", [("manual.html", "操作マニュアル")]),
         ("MANUAL.md", "manual.html", "長期予報の図 操作マニュアル", [("guide.html", "使い方ガイド")])]
-REGIONS = {"asia": "東アジア", "global": "全球", "jma": "気象庁形式"}
+REGIONS = {"asia": "東アジア", "global": "全球", "polar": "北半球（極座標）", "jma": "気象庁形式"}
 COMBO_VARS = {"olrpsi850": "OLR偏差＋850hPa流線関数偏差"}      # jma_style.py の複合図（charts.VARS にはない）
-RE_CFS = re.compile(r"^cfsv2_(\d{8})_([a-z0-9]+)_([A-Za-z0-9]+)_(asia|global|jma)(_lag)?\.png$")
+RE_CFS = re.compile(r"^cfsv2_(\d{8})_([a-z0-9]+)_([A-Za-z0-9]+)_(asia|global|polar|jma)(_lag)?\.png$")
 RE_CLIM = re.compile(r"^clim_(cfs_week|cfs_month|cps4|ecmwf)_(\d{8})_([a-z0-9]+)_([A-Za-z0-9\-]+)_(asia|global)\.png$")      # 気候値の図（climview.py）
 RE_PT = re.compile(r"^pt_(cfs_week|cfs_month|cps4|ecmwf)_(\d{8})\.json$")                                                    # 地点の数値（climview.py）
 RE_DIST = re.compile(r"^dist_(cfs_week|cfs_month|cps4|ecmwf)_(\d{8})\.json$")                                                  # 地点の分布図のデータ（distview.py）
 RE_TELE = re.compile(r"^telecon_(cfs_week|cfs_month|cps4)_(\d{8})\.json$")                                              # テレコネクション指数（telecon.py）
-RE_CPS = re.compile(r"^(cps4|ecmwf)_(\d{8})_([a-z0-9]+)_([A-Za-z0-9\-]+)_(asia|global|jma)\.png$")      # JMA CPS4・ECMWF SEAS5（どちらも C3S 経由・期間 L1〜L4・L2-4）
+RE_CPS = re.compile(r"^(cps4|ecmwf)_(\d{8})_([a-z0-9]+)_([A-Za-z0-9\-]+)_(asia|global|polar|jma)\.png$")      # JMA CPS4・ECMWF SEAS5（どちらも C3S 経由・期間 L1〜L4・L2-4）
 
 
 def init_text(init, cps=False):
