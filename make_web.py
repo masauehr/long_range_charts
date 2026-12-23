@@ -42,8 +42,9 @@ SERIES = [
      "（24年×25メンバー。予報は51メンバーで数が違う）。確率は観測との照合（24年・25メンバー）に基づき縮小済み。東アジアの12月以降は過去の照合で技能が乏しい。格子は1°。"
      "2m気温・降水・500hPa高度・海面水温・力学診断（流線関数・速度ポテンシャル・OLR）。気象庁の公式の長期予報（高い/平年並/低い）とは定義が異なる。"),
 ]
-DOCS = [("GUIDE.md", "guide.html", "長期予報の図 かんたんガイド", [("manual.html", "操作マニュアル")]),
-        ("MANUAL.md", "manual.html", "長期予報の図 操作マニュアル", [("guide.html", "使い方ガイド")])]
+DOCS = [("GUIDE.md", "guide.html", "長期予報の図 かんたんガイド", [("manual.html", "操作マニュアル"), ("glossary.html", "用語集・基礎知識")]),
+        ("MANUAL.md", "manual.html", "長期予報の図 操作マニュアル", [("guide.html", "使い方ガイド"), ("glossary.html", "用語集・基礎知識")]),
+        ("GLOSSARY.md", "glossary.html", "長期予報の図 用語集・基礎知識", [("guide.html", "使い方ガイド"), ("manual.html", "操作マニュアル")])]
 REGIONS = {"asia": "東アジア", "global": "全球", "polar": "北半球（極座標）", "jma": "気象庁形式"}
 COMBO_VARS = {"olrpsi850": "OLR偏差＋850hPa流線関数偏差"}      # jma_style.py の複合図（charts.VARS にはない）
 RE_CFS = re.compile(r"^cfsv2_(\d{8})_([a-z0-9]+)_([A-Za-z0-9]+)_(asia|global|polar|jma)(_lag)?\.png$")

@@ -29,7 +29,7 @@ ROOT = clim.ROOT
 SITE = os.path.join(ROOT, "_site")
 PUBLIC_SERIES = ("cfs_week", "cfs_week_lag", "cfs_month", "cps4", "ecmwf")        # NOAA CFSv2・JMA/MRI-CPS4（C3S）・ECMWF SEAS5（C3S）。**2026-11-19 ユーザー決定で CPS4・ECMWF も公開**（C3S のライセンス本文を確認済み・NOTICE.md）。外すときはここから消す（公開前チェックが混入を検出する）
 PUBLISH_ENSO = True         # エルニーニョ監視ページを公開する（2026-11-17 ユーザー承認）。False にするとページ・図・リンクを公開サイトから外す。気象庁の見通しは常に載せない
-WEB_FILES = ["index.html", "board.html", "guide.html", "manual.html", "jma.html", "jma.js", "telecon.html", "telecon.js", "app.js", "board.js", "style.css"] + (["enso.html", "enso.js"] if PUBLISH_ENSO else [])
+WEB_FILES = ["index.html", "board.html", "guide.html", "manual.html", "glossary.html", "jma.html", "jma.js", "telecon.html", "telecon.js", "app.js", "board.js", "style.css"] + (["enso.html", "enso.js"] if PUBLISH_ENSO else [])
 BRANCH = "gh-pages"
 
 

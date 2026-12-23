@@ -2,6 +2,7 @@
 
 1か月予報・3か月予報・暖候期/寒候期予報など、**1か月以上先**の長期予報の判断に使う図を作るプロジェクト（2026-11-14 新規作成・Phase 0＝計画のみ）。週間〜2週間の図は別プロジェクト week_forecast_charts（旧名 week_to_season_charts から2026-11-14に名称変更済み。GitHubのリポジトリ名・公開サイトも新名）で扱い、このプロジェクトはそこから分離して始めた。
 
+> **用語・基礎知識（略語・各図を見る理由・テレコネクション・エルニーニョ・指数）は [GLOSSARY.md](GLOSSARY.md)**（公開サイトの「用語集」。pc_docs では `long-range-charts-glossary.md`）。
 > **初心者向けの解説（図の読み方・データの入手・統計の作り方・精度）は [GUIDE.md](GUIDE.md)**（公開サイトの「使い方ガイド」と同じ内容。pc_docs では `long-range-charts-guide.md`）。**画面の操作方法は [MANUAL.md](MANUAL.md)**（公開サイトの「操作マニュアル」。pc_docs では `long-range-charts-manual.md`）。`GUIDE.md`・`MANUAL.md` は `md2html.py` で `guide.html`・`manual.html` になる（`make_web.py`・`build_site.py` が自動生成。画像は `web/guide_img/`）。
 
 ## 何を作るか
@@ -218,3 +219,4 @@ Phase 0〜5 は完了し運用中（launchd 登録済み・公開サイト開設
 | 2026-12-12 | **月次ジョブで ECMWF 12月分が公開されない不具合を修正**: 公開工程が CPS4 の直後にあり ECMWF の図ができる前に終わっていた（11-19 に ECMWF を公開へ変えたときの直し漏れ）。`pipeline.py --cps4` の末尾に「公開サイトの更新(ECMWF)」を追加し、`--no-publish` は「公開サイトの更新」で始まる工程をすべて省く。12月分は手動で公開済み（図2511枚・656MB）。`tests/test_pipeline.py` を修正 |
 
 - **2026-12-15**: 月次実行（CPS4）を毎月11日 18:00 から **20:00** に変更。通勤で Mac のネットワークが切れる時間帯（17時〜19時過ぎ）を避けるため。
+- **2026-12-24**: **用語集・基礎知識 `GLOSSARY.md` を追加**（略語GEPS・CFS・CPS4・SEAS5など／流線関数・OLR・速度ポテンシャル・海面水温を見る理由／テレコネクション／エルニーニョ・ラニーニャの典型的な天候の傾向／各種指数）。`md2html.py` で `glossary.html`（`make_web.DOCS`・`build_site.WEB_FILES` に追加）にして、画面上部の「用語集」リンクと公開サイトに載せる。`GUIDE.md` 第9章の冒頭に案内を追加。pc_docs は `long-range-charts-glossary.md`。
