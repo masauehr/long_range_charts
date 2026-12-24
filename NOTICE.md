@@ -89,6 +89,6 @@
 - 2026-11-17: **エルニーニョ監視（`enso.py`）を追加**: 観測は NOAA ERSSTv5（Huang et al. 2017・NOAA PSL。米政府データ・出典明記）、予測は JMA/MRI-CPS4（図に『Contains modified …』を表示）。**気象庁のエルニーニョ監視速報の要約（`reference/jma_elnino_*.json`）はローカルのみで、公開サイトには載せない**（載せる場合は、気象庁の利用規約に従った出典・加工の明記を確認してから）。
 - 2026-11-17: **エルニーニョ監視のページを公開サイトに掲載**（観測=ERSSTv5・予測=CPS4。『Contains modified …』と免責を表示）。気象庁の監視速報の要約はローカルのみ（公開サイトに載せない）。地点の分布図・気候値の図もCFS・CPS4の加工物として同じ扱い。
 - 2026-11-17: **力学診断（流線関数・速度ポテンシャル・OLR）を追加**: CFSv2（NOAA・米政府データ）の850・200hPaの風とOLR、CPS4（C3S 経由）の気圧面の風と `top_thermal_radiation`。いずれも加工物（風から流線関数等を算出・偏差・確率）で、図の出典・『Contains modified …』・免責の表示は既存の図と同じ。
-- 2026-11-17: **JMA/MRI-CPS4（C3S 経由）の図は公開サイトに載せない**（ユーザー決定。JMA のデータで描くものはローカル版のみ）。公開サイトは NOAA CFSv2 の図と、ERSSTv5 による観測の図だけ。NOTICE の C3S・Copernicus に関する記述は、ローカルで使う場合・将来載せる場合のもの。
+- 2026-11-17: **【2026-11-19 に撤回済み】JMA/MRI-CPS4（C3S 経由）の図は公開サイトに載せない**（ユーザー決定。JMA のデータで描くものはローカル版のみ）。公開サイトは NOAA CFSv2 の図と、ERSSTv5 による観測の図だけ。NOTICE の C3S・Copernicus に関する記述は、ローカルで使う場合・将来載せる場合のもの。
 - 2026-11-19: **上の「CPS4 は公開しない」を撤回し、JMA/MRI-CPS4 と ECMWF SEAS5（C3S 経由）を公開サイトに載せる**（ユーザー決定）。C3S のライセンス本文（Licence to Use Copernicus Products v1.2・Additional licence to use non European contributions rev.1）を確認済み。公開版の表示: 図の下端の『Contains modified …』・免責、ページの出典欄に JMA/MRI-CPS4・ECMWF SEAS5・Copernicus。**気象庁の公式情報（エルニーニョ監視速報の要約・公式値の引用）は引き続きローカルのみ**。
 - 2026-11-17: **NOAA CFSv2 によるエルニーニョ予測・力学診断・テレコネクション指数を公開サイトに載せる**（いずれも NOAA の CFSv2・ERSSTv5・NCEP/NCAR 再解析から私たちが加工したもの。NOAA の推奨を示さない旨を表示）。JMA/MRI-CPS4（C3S 経由）で描くものは引き続きローカル版のみ。

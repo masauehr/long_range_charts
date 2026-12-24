@@ -1,4 +1,4 @@
-// テレコネクション指数（PNA・WP・EU）の予報ページ。manifest の telecon（output/telecon_*.json）を読んで表と棒で表示する。
+// テレコネクション指数・海面水温指数（PNA・WP・EU・AO・NAO・IOD・インド洋全域）の予報ページ。manifest の telecon（output/telecon_*.json）を読んで表と棒で表示する。
 "use strict";
 let M = null, IMG_DIR = "../output/";
 const S = { series: null, init: null };
@@ -41,19 +41,25 @@ async function render() {
   for (const [k, v] of Object.entries(d.indices)) {
     const sec = el("section", "card");
     sec.appendChild(el("h2", null, v.label));
-    sec.appendChild(el("p", "muted", `${v.note}　（点: ${v.points.map((p) => `${Math.abs(p.lat)}°${p.lat >= 0 ? "N" : "S"}・${Math.abs(p.lon)}°${p.lon >= 0 ? "E" : "W"}×${p.w > 0 ? "+" : ""}${p.w}`).join(" / ")}）`));
+    const u = v.unit || "gpm", dec = u === "gpm" ? 1 : 2;
+    const ll = (la, lo) => `${Math.abs(la)}°${la >= 0 ? "N" : "S"}・${Math.abs(lo)}°${lo >= 0 ? "E" : "W"}`;
+    const latS = (la) => `${Math.abs(la)}°${la >= 0 ? "N" : "S"}`, lonS = (lo) => `${lo % 360}°E`;
+    const parts = (v.points || []).map((p) => `点 ${ll(p.lat, p.lon)}×${p.w > 0 ? "+" : ""}${p.w}`)
+      .concat((v.boxes || []).map((b) => `領域 ${latS(b.lat0)}–${latS(b.lat1)}・${lonS(b.lon0)}–${lonS(b.lon1)} の平均×${b.w > 0 ? "+" : ""}${b.w}`));
+    sec.appendChild(el("p", "muted", `${v.note}　（${parts.join(" / ")}）`));
+    if (v.season || v.simple) sec.appendChild(el("p", "muted", `${v.season ? "意味が大きい季節: " + v.season + "。" : ""}${v.simple ? "作り方: " + v.simple + "。" : ""}`));
     const t = el("table"), head = el("tr");
-    for (const h of ["期間", "予報(gpm)", "標準化値", "標準化値の棒（点=各メンバー）", "気候値の標準偏差(gpm)", "位置(%)"]) head.appendChild(el("th", null, h));
+    for (const h of ["期間", `予報(${u})`, "標準化値", "標準化値の棒（点=各メンバー）", `気候値の標準偏差(${u})`, "位置(%)"]) head.appendChild(el("th", null, h));
     t.appendChild(el("thead")).appendChild(head);
     const body = el("tbody");
     const ps = Object.keys(v.periods).sort((a, b) => PERIOD_ORDER.indexOf(a) - PERIOD_ORDER.indexOf(b));
     for (const p of ps) {
       const r = v.periods[p], tr = el("tr");
       const c1 = el("td", "lab", `${p}　${r.label}`);
-      const c2 = el("td", r.fc >= 0 ? "pos" : "neg", (r.fc >= 0 ? "+" : "") + r.fc);
+      const c2 = el("td", r.fc >= 0 ? "pos" : "neg", (r.fc >= 0 ? "+" : "") + r.fc.toFixed(dec));
       const c3 = el("td", r.z >= 0 ? "pos" : "neg", r.z == null ? "—" : (r.z >= 0 ? "+" : "") + r.z.toFixed(2));
       const c4 = el("td"); c4.appendChild(zbar(r.z || 0, r.members, r.sd));
-      tr.append(c1, c2, c3, c4, el("td", null, String(r.sd)), el("td", null, String(r.pct)));
+      tr.append(c1, c2, c3, c4, el("td", null, r.sd.toFixed(dec)), el("td", null, String(r.pct)));
       body.appendChild(tr);
     }
     t.appendChild(body);

@@ -51,7 +51,7 @@ RE_CFS = re.compile(r"^cfsv2_(\d{8})_([a-z0-9]+)_([A-Za-z0-9]+)_(asia|global|pol
 RE_CLIM = re.compile(r"^clim_(cfs_week|cfs_month|cps4|ecmwf)_(\d{8})_([a-z0-9]+)_([A-Za-z0-9\-]+)_(asia|global)\.png$")      # 気候値の図（climview.py）
 RE_PT = re.compile(r"^pt_(cfs_week|cfs_month|cps4|ecmwf)_(\d{8})\.json$")                                                    # 地点の数値（climview.py）
 RE_DIST = re.compile(r"^dist_(cfs_week|cfs_month|cps4|ecmwf)_(\d{8})\.json$")                                                  # 地点の分布図のデータ（distview.py）
-RE_TELE = re.compile(r"^telecon_(cfs_week|cfs_month|cps4)_(\d{8})\.json$")                                              # テレコネクション指数（telecon.py）
+RE_TELE = re.compile(r"^telecon_(cfs_week|cfs_month|cps4|ecmwf)_(\d{8})\.json$")                                              # テレコネクション指数（telecon.py）
 RE_CPS = re.compile(r"^(cps4|ecmwf)_(\d{8})_([a-z0-9]+)_([A-Za-z0-9\-]+)_(asia|global|polar|jma)\.png$")      # JMA CPS4・ECMWF SEAS5（どちらも C3S 経由・期間 L1〜L4・L2-4）
 
 

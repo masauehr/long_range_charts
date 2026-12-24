@@ -160,8 +160,26 @@ def bulk_dyn(year, month, leads, hind_years, workers=2, hind_only=False):
     return failed
 
 
+def bulk_msl(year, month, leads, hind_years, centre="jma", system="4", workers=2, hind_only=False):
+    """海面気圧（PJ パターン指数用）の予報とハインドキャストを取得する（CPS4: centre=jma・system=4、ECMWF: centre=ecmwf・system=51）。失敗した件数を返す。"""
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = ([] if hind_only else [[year]]) + [hind_years]
+    failed = 0
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = {ex.submit(retrieve_retry, "mean_sea_level_pressure", "monthly_mean", ys, month, leads, system=system, centre=centre): (ys[0], ys[-1]) for ys in jobs}
+        for f, k in futs.items():
+            try:
+                print("保存:", f.result(), flush=True)
+            except Exception as e:
+                failed += 1
+                print("失敗:", k, " ".join(str(e).split())[:400], flush=True)
+    return failed
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--soft", action="store_true", help="--msl の取得に失敗しても終了コード0で終わる（パイプラインを止めない。PJ 指数が出ないだけ）")
+    ap.add_argument("--msl", action="store_true", help="海面気圧（PJ パターン指数用）の予報とハインドキャストを取得（--ecmwf を付けると ECMWF SEAS5）")
     ap.add_argument("--bulk", action="store_true", help="4変数×(予報+ハインドキャスト)をまとめて取得")
     ap.add_argument("--hind-years", default="1993-2020")
     ap.add_argument("--workers", type=int, default=2, help="CDS への同時リクエスト数（上限に注意。既定2）")
@@ -177,6 +195,16 @@ def main():
     ap.add_argument("--leads", nargs="+", type=int, default=[1, 2, 3])
     ap.add_argument("--system", default="4")
     a = ap.parse_args()
+    if a.msl:
+        ec = a.ecmwf
+        hy = a.hind_years if a.hind_years != "1993-2020" or not ec else "1993-2016"
+        h0, _, h1 = hy.partition("-")
+        n = bulk_msl(a.year[0], a.month, [1, 2, 3, 4, 5, 6], list(range(int(h0), int(h1) + 1)), centre="ecmwf" if ec else "jma", system="51" if ec else "4",
+                     workers=a.workers, hind_only=a.hind_only)
+        if n:
+            print(f"取得に失敗: {n}件", file=sys.stderr)
+            sys.exit(0 if a.soft else 1)
+        return
     if a.ecmwf_dyn:
         h0, _, h1 = (a.hind_years if a.hind_years != "1993-2020" else "1993-2016").partition("-")
         n = bulk_ecmwf_dyn(a.year[0], a.month, [1, 2, 3, 4, 5, 6], list(range(int(h0), int(h1) + 1)), workers=a.workers, hind_only=a.hind_only)

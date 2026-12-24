@@ -54,7 +54,7 @@ def write_public_enso(site, out_dir):
         return []
     d = json.load(open(src, encoding="utf-8"))
     d.pop("jma", None)
-    if "cps4" not in PUBLIC_SERIES:                          # CPS4（JMA）の予測は公開しない（NOAA の CFSv2 の予測と観測の図は公開する）
+    if "cps4" not in PUBLIC_SERIES:                          # CPS4 を公開系列から外した場合だけ、CPS4 の予測を取り除く（NOAA の CFSv2 の予測と観測の図は公開する。2026-11-19 から CPS4 も公開）
         d["forecasts"] = [f for f in d.get("forecasts", []) if f.get("source") == "cfs"]
     d["imgdir"] = "output/"
     imgs = [d["obs_image"]] + [f["image"] for f in d.get("forecasts", [])]

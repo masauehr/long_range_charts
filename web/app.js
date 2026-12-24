@@ -162,7 +162,7 @@ const CITIES = [["札幌", 43.06, 141.35], ["青森", 40.82, 140.74], ["仙台",
   ["松江", 35.47, 133.05], ["高知", 33.56, 133.53], ["福岡", 33.59, 130.4], ["鹿児島", 31.6, 130.56], ["那覇", 26.21, 127.68],
   ["宮古島", 24.8, 125.28], ["石垣島", 24.34, 124.16], ["ソウル", 37.57, 126.98], ["ウラジオストク", 43.12, 131.89], ["北京", 39.9, 116.41],
   ["上海", 31.23, 121.47], ["台北", 25.03, 121.57], ["香港", 22.32, 114.17]];
-const PT = { city: "東京", lat: 35.69, lon: 139.69, cache: {} };
+const PT = { city: "那覇", lat: 26.21, lon: 127.68, cache: {} };       // 既定の地点は那覇
 function nearest(arr, v) { let b = 0; arr.forEach((x, i) => { if (Math.abs(x - v) < Math.abs(arr[b] - v)) b = i; }); return b; }
 const fmt = (v, nd) => (v == null ? "—" : Number(v).toFixed(nd));
 async function renderPoints() {
@@ -354,7 +354,12 @@ async function main() {
   $("seriesSel2").addEventListener("change", (e) => { S.R.series = e.target.value; S.R.init = null; change(); });
   $("initSel2").addEventListener("change", (e) => { S.R.init = e.target.value; change(); });
   $("compare").addEventListener("change", (e) => { S.compare = e.target.checked; change(); });
-  $("pointBox").addEventListener("toggle", renderPoints);
+  // 地点の数値の欄は、見つけやすいよう最初は開いておく。じゃまなら折りたため、その状態を次回以降も覚える
+  try { if (localStorage.getItem("lrcPointBoxOpen") === "0") $("pointBox").open = false; } catch (e) { /* 無視 */ }
+  $("pointBox").addEventListener("toggle", () => {
+    try { localStorage.setItem("lrcPointBoxOpen", $("pointBox").open ? "1" : "0"); } catch (e) { /* 無視 */ }
+    renderPoints();
+  });
   $("distPer").addEventListener("change", () => { $("distPer").dataset.user = "1"; renderPoints(); });
   $("citySel").addEventListener("change", (e) => {
     const c = CITIES.find((x) => x[0] === e.target.value);

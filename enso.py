@@ -240,7 +240,7 @@ def plot_obs(an, path, months=36):
 
 
 def SRC_CPS4(year, month=None):
-    """CPS4（JMA・ローカルのみ）の図の文言。"""
+    """CPS4（JMA/MRI-CPS4・C3S 経由）の図の文言。"""
     return dict(
         title=f"エルニーニョ監視: CPS4 の予測　{year}年{month or ''}月1日基準",
         foot=["JMA/MRI-CPS4（Copernicus C3S 経由）の海面水温を加工して作成。偏差は CPS4 ハインドキャスト 1993–2020 のモデル気候値からの差（予報155メンバーは基準日前後のラグ）。",
@@ -262,7 +262,7 @@ def SRC_CFS(init):
 
 
 def plot_forecast(res, an, year, month, path, src=None, init_ts=None):
-    """src: dict(title, foot=[…])。省略時は CPS4（ローカルのみ）。init_ts: 基準の日付（省略時は year・month の1日）。"""
+    """src: dict(title, foot=[…])。省略時は CPS4。init_ts: 基準の日付（省略時は year・month の1日）。"""
     src = src or SRC_CPS4(year)
     fig, axes = plt.subplots(2, 2, figsize=(14, 10.2), gridspec_kw=dict(height_ratios=[1.5, 1]))
     for col, k in enumerate(("nino3", "nino34")):
@@ -373,7 +373,7 @@ def main():
     ap.add_argument("--year", type=int, default=dt.date.today().year)
     ap.add_argument("--month", type=int, default=dt.date.today().month)
     ap.add_argument("--obs-only", action="store_true")
-    ap.add_argument("--skip-cps4", action="store_true", help="CPS4（JMA・ローカルのみ）の予測を作らない")
+    ap.add_argument("--skip-cps4", action="store_true", help="CPS4（JMA/MRI-CPS4）の予測を作らない")
     ap.add_argument("--cfs-init", help="CFSv2（NOAA）の予測を作る初期日 YYYYMMDD（公開サイトにも載せる）")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -390,7 +390,7 @@ def main():
             init = f"{a.year}{a.month:02d}01"
             fig = f"enso_cps4_{init}.png"
             plot_forecast(res, an, a.year, a.month, os.path.join(OUT, fig), src=SRC_CPS4(a.year, a.month))
-            entries.append(_entry("cps4", init, f"{a.year}年{a.month}月1日基準（JMA CPS4・ローカルのみ）", fig, res, HOW_CPS4))
+            entries.append(_entry("cps4", init, f"{a.year}年{a.month}月1日基準（JMA CPS4）", fig, res, HOW_CPS4))
             print(f"CPS4の予測の図: {fig}（NINO.3 平均偏差 {[round(float(x), 1) for x in res['nino3']['mean']]}）", flush=True)
         else:
             print(f"CPS4 の{a.year}年{a.month}月の予報ファイルがない: CPS4 の予測は作らない")

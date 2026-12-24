@@ -50,7 +50,7 @@ function table(title, k, f) {
 
 function forecast() {
   const sel = $("fcSel");
-  if (!sel) return;                                   // 公開版には予測の欄が無い（JMA/MRI-CPS4 はローカル版のみ）
+  if (!sel) return;                                   // 予測のデータが無いときは欄が無い
   const f = D.forecasts.find((x) => x.init === sel.value) || D.forecasts[0];
   if (!f) { $("fcImg").hidden = true; $("fcTables").textContent = "予測の図がまだありません。"; return; }
   $("fcImg").hidden = false;
