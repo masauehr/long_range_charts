@@ -105,6 +105,7 @@ def cfs_steps(target):
         ("テレコネクション指数(CFS)", [PY, "-W", "ignore", "telecon.py", "--series", "cfs_month", "cfs_week", "--init", target]),
         ("エルニーニョ監視(CFS予測)", [PY, "-W", "ignore", "enso.py", "--skip-cps4", "--cfs-init", target]),
         ("気候値の図・地点の数値(CFS)", [PY, "-W", "ignore", "climview.py", "--series", "cfs_week", "cfs_month", "--init", target]),
+        ("MJOの実況（気象庁のRMM・ローカルのみ。失敗しても続ける）", [PY, "-W", "ignore", "mjo_obs.py", "--soft"]),
         ("一覧の更新", [PY, "-W", "ignore", "make_web.py"]),
         ("公開サイトの更新", [PY, "-W", "ignore", "build_site.py", "--keep", "6", "--publish"]),
         ("古い取得ファイルの整理", [PY, "-W", "ignore", "cleanup.py", "--apply"]),
