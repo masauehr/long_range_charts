@@ -92,3 +92,5 @@
 - 2026-11-17: **【2026-11-19 に撤回済み】JMA/MRI-CPS4（C3S 経由）の図は公開サイトに載せない**（ユーザー決定。JMA のデータで描くものはローカル版のみ）。公開サイトは NOAA CFSv2 の図と、ERSSTv5 による観測の図だけ。NOTICE の C3S・Copernicus に関する記述は、ローカルで使う場合・将来載せる場合のもの。
 - 2026-11-19: **上の「CPS4 は公開しない」を撤回し、JMA/MRI-CPS4 と ECMWF SEAS5（C3S 経由）を公開サイトに載せる**（ユーザー決定）。C3S のライセンス本文（Licence to Use Copernicus Products v1.2・Additional licence to use non European contributions rev.1）を確認済み。公開版の表示: 図の下端の『Contains modified …』・免責、ページの出典欄に JMA/MRI-CPS4・ECMWF SEAS5・Copernicus。**気象庁の公式情報（エルニーニョ監視速報の要約・公式値の引用）は引き続きローカルのみ**。
 - 2026-11-17: **NOAA CFSv2 によるエルニーニョ予測・力学診断・テレコネクション指数を公開サイトに載せる**（いずれも NOAA の CFSv2・ERSSTv5・NCEP/NCAR 再解析から私たちが加工したもの。NOAA の推奨を示さない旨を表示）。JMA/MRI-CPS4（C3S 経由）で描くものは引き続きローカル版のみ。
+
+- 2026-12-24: **MJO の実況（mjo_obs.py）**: 気象庁（東京気候センター）の RMM1・RMM2 を使うため、**気象庁の公式情報としてローカル専用**（画面リンクは JMA コメントで囲み、mjo.html は build_site.WEB_FILES に入れない）。画面・図には「気象庁（東京気候センター）の MJO 監視・加工して作成」とクレジット、Wheeler and Hendon (2004) を参考文献として表示。利用条件が明記されていないため、公開する場合は事前に確認する。

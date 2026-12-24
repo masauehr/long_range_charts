@@ -83,3 +83,9 @@
 - 以上は気象庁の公式文書で確認した範囲。**大学・研究機関向けの別枠の提供**（無償・申請制など）は、この文書には記載がなく**未確認**。
 - 当プロジェクトが使うのは **Copernicus C3S 経由の JMA/MRI-CPS4**（ハインドキャスト 1993–2020・28年×10メンバー、予報は2026年）で、気象業務支援センターの有料配信は使わない（ユーザー決定 2026-11-14）。気象庁直配のハインドキャストは 1991〜2020年の30年で、C3S の 1993〜2020年より2年長い。
 - 出典: [配信資料に関する技術情報 No.656](https://www.data.jma.go.jp/suishin/jyouhou/pdf/656.pdf)・[配信資料に関するお知らせ（令和7年12月17日）](https://www.data.jma.go.jp/suishin/oshirase/pdf/20251217.pdf)
+
+## 2026-12-24 追加分（テレコネクション指数・MJO）
+- **海面気圧（PJ 指数用）**: CFSv2 の prmsl（fetch_msl.py → data/cfs_msl/{init}.npz・[メンバー, リード7, 緯度73, 経度144]・hPa）。C3S（CPS4・ECMWF）は fetch_c3s.py --msl（--soft で失敗しても続行）。**2026-12-24 時点で C3S は接続不可・HTTP 500 のため CPS4/ECMWF の PJ は未取得**（1/11 の月次実行で再試行）。
+- **SRP 指数用の v200**: CFS 月は cfs_dyn の ψ200 から、週は weekly_dyn、CPS4/ECMWF は *_p850-200-MM_L1-6.grib の 200hPa から計算。
+- **MJO の実況**: 気象庁（東京気候センター）の RMM CSV https://www.data.jma.go.jp/tcc/data/products/clisys/mjo/figs/olr0-sst1_1991-2021/rmm8.csv （列: year, month, day, RMM1, RMM2, phase, lon, amp, amp**2。1992年〜・JRA-3Q と NOAA OLR・1991-2021年基準・ENSO 除去・EOF は +30° 回転）。利用条件はページに明記なし → **ローカル専用**。EOF の数値は画像のみで非公開。
+- **MJO 予測用の EOF を自作する場合の調査結果**: NOAA PSL の OPeNDAP・downloads.psl.noaa.gov は 2026-12-24 にタイムアウト（psl.noaa.gov 本体・気象庁は応答）。PSL の日別 OLR は 2022-12 まで、NCEP 再解析の PSL コピーは 2026-03-17 まで。直前120日の背景除去は CFS 自身の過去初期日（AWS の ulwtoa・wnd850・wnd200）を使う案。BoM の RMM テキストは利用条件未確認、PSL の ROMI は別指数。mjo_eof.py は未完成（動作未確認）。
