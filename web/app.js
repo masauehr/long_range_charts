@@ -337,6 +337,18 @@ function jmaOnly() {
   M.regions = { jma: "気象庁形式" };
 }
 
+// 標準表示では、気象庁形式（地域キー jma）の図しか無い変数（OLR偏差＋850hPa流線関数偏差など）を選べなくする。
+// 選ぶと領域が気象庁形式へ切り替わり、次からも気象庁形式のままになってしまうため。それらは「気象庁形式」ページで見る。
+function standardOnly() {
+  for (const s of M.series) {
+    for (const it of s.inits) {
+      const has = new Set();
+      for (const k of Object.keys(it.files)) { const [v, , r] = k.split("|"); if (r !== "jma") has.add(v); }
+      for (const v of Object.keys(it.vars)) if (!has.has(v)) delete it.vars[v];
+    }
+  }
+}
+
 async function main() {
   try {
     M = await (await fetch("manifest.json", { cache: "no-store" })).json();
@@ -347,7 +359,7 @@ async function main() {
   if (M.imgdir) IMG_DIR = M.imgdir;
   if (!M.series.some((x) => x.id === "cps4")) document.querySelectorAll(".c3s").forEach((e) => e.remove());   // CPS4 を載せない公開版
   if (!M.series.length) { $("panels").textContent = "図がありません（output/ を確認してください）。"; return; }
-  if (JMA) jmaOnly();
+  if (JMA) jmaOnly(); else standardOnly();
   load();
   $("seriesSel").addEventListener("change", (e) => { S.L.series = e.target.value; S.L.init = null; change(); });
   $("initSel").addEventListener("change", (e) => { S.L.init = e.target.value; change(); });
