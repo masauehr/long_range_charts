@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>長期予報の図 用語集・基礎知識</title>
+<style>
+:root { --bg:#f7f7f5; --fg:#1d1f21; --muted:#6a6f76; --card:#fff; --line:#d9dbde; --accent:#1f5fa8; --note:#e8f0fa; --code:#eef0f2; }
+@media (prefers-color-scheme: dark) { :root { --bg:#17191c; --fg:#e8e9ea; --muted:#9aa0a6; --card:#202327; --line:#363a40; --accent:#6aa7ea; --note:#1c2a3a; --code:#262a30; } }
+* { box-sizing: border-box; }
+body { margin:0; padding:0 16px 40px; background:var(--bg); color:var(--fg); font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; line-height:1.8; }
+main { max-width: 900px; margin: 0 auto; }
+nav.top { max-width: 900px; margin: 12px auto 0; font-size: .9rem; }
+a { color: var(--accent); }
+h1 { font-size: 1.5rem; margin: 18px 0 8px; }
+h2 { font-size: 1.25rem; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+h3 { font-size: 1.05rem; margin: 22px 0 6px; }
+blockquote { margin: 12px 0; padding: 8px 14px; background: var(--note); border-left: 4px solid var(--accent); border-radius: 4px; }
+blockquote p { margin: 4px 0; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: .92rem; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--card); }
+pre { background: var(--code); padding: 10px 14px; border-radius: 6px; overflow-x: auto; line-height: 1.5; font-size: .88rem; }
+code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+pre code { background: none; padding: 0; }
+hr { border: none; border-top: 1px solid var(--line); margin: 28px 0; }
+li { margin: 3px 0; }
+footer { max-width: 900px; margin: 30px auto 0; color: var(--muted); font-size: .8rem; border-top: 1px solid var(--line); padding-top: 8px; }
+</style>
+</head>
+<body>
+<nav class="top"><a href="index.html">← 図のビューアへ戻る</a> ／ <a href="guide.html">使い方ガイド</a> ／ <a href="manual.html">操作マニュアル</a></nav>
+<main>
+<h1>長期予報の図 用語集・基礎知識</h1>
+<p>季節予報（1か月〜半年先の予報）には、略語や専門用語がたくさん出てきます。このページは、<strong>このサイトで使っている言葉と図が「なぜ必要なのか」</strong>を、順を追って説明する基礎知識のページです。図の読み方そのものは<a href="guide.html">使い方ガイド</a>、操作は<a href="manual.html">操作マニュアル</a>を見てください。</p>
+<blockquote><p><strong>このページの位置づけ</strong>: 一般的な気象学の説明を、このサイトで使う範囲にしぼってまとめたものです。気象庁や NOAA の解説をもとにした<strong>目安</strong>であり、定義や運用は変わることがあります。正確な定義・最新の状況は各機関の公式ページを確認してください。</p><p>「<strong>傾向</strong>」と書いてある関係は、毎年そのとおりになるわけではありません（例外の年があります）。</p></blockquote>
+<p><strong>目次</strong></p>
+<ul><li>第1章　略語・名前の意味（GEPS・CFS・CPS4 など）</li><li>第2章　なぜ、この図を見るのか（流線関数・OLR・海面水温ほか）</li><li>第3章　テレコネクション（PNA・WP・EU・AO・NAO・PJ・SRP）</li><li>第4章　エルニーニョ・ラニーニャと典型的な天候の傾向</li><li>第5章　いろいろな指数</li><li>第6章　用語から探す（このサイトのどこに出てくるか）</li></ul>
+<hr>
+<h2>第1章　略語・名前の意味</h2>
+<h3>1-1　数値予報モデル・予報システム</h3>
+<table><thead><tr><th>略語</th><th>正式名（日本語）</th><th>何か・このサイトでの位置づけ</th></tr></thead><tbody><tr><td><strong>CFS / CFSv2</strong></td><td>Climate Forecast System version 2（気候予報システム第2版）</td><td>米国 NOAA（NCEP）の<strong>大気と海を一緒に計算する季節予報モデル</strong>。このサイトの「NOAA CFSv2」系列。毎日更新され、約9か月先まで計算する。無料で取得できる</td></tr><tr><td><strong>CPS4</strong></td><td>Coupled Prediction System（大気海洋結合の予報システム）第4版。正式には JMA/MRI-CPS4</td><td><strong>気象庁と気象研究所</strong>の季節予報モデル。気象庁の3か月予報・暖候期予報・寒候期予報・エルニーニョ予測のもとになっている。このサイトでは Copernicus C3S 経由で取得（「JMA CPS4」系列）。1か月予報も2026年から同じ系統（季節アンサンブル予報）に変わった</td></tr><tr><td><strong>SEAS5</strong></td><td>ECMWF 第5世代の季節予報システム（Seasonal forecast system 5）</td><td><strong>ヨーロッパ中期予報センター（ECMWF）</strong>の季節予報。世界で最も評価の高いモデルのひとつ。C3S 経由で取得（「ECMWF SEAS5」系列）</td></tr><tr><td><strong>GEPS</strong></td><td>Global Ensemble Prediction System（全球アンサンブル予報システム）</td><td><strong>気象庁</strong>の全球アンサンブル予報。<strong>2週間気温予報・早期天候情報</strong>などに使われる。このサイトの図には<strong>使っていません</strong>（週間〜2週間は別プロジェクト <code>week_forecast_charts</code> の担当）。なお、気象庁の1か月予報は以前は GEPS でしたが、2026年から季節アンサンブル予報（CPS4 系）に変わりました</td></tr><tr><td><strong>GEFS</strong></td><td>Global Ensemble Forecast System</td><td>NOAA の全球アンサンブル予報（最長35日）。このサイトでは使っていません。名前が似ているので混同に注意（GEPS=気象庁、GEFS=NOAA）</td></tr><tr><td><strong>EPS</strong></td><td>Ensemble Prediction System（アンサンブル予報システム）</td><td>アンサンブル予報の一般的な呼び名。ECMWF の ENS や気象庁の GEPS など</td></tr><tr><td><strong>GSM</strong></td><td>Global Spectral Model（全球モデル）</td><td>気象庁の全球数値予報モデル（短期〜1週間）。長期予報のこのサイトでは使っていません</td></tr></tbody></table>
+<blockquote><p><strong>「結合モデル」とは</strong>: 大気だけでなく<strong>海も一緒に計算する</strong>モデルです。長期予報では、ゆっくり変わる海の状態（海面水温）が大気の変化を引っ張るので、海を一緒に計算することが欠かせません。CFSv2・CPS4・SEAS5 はいずれも結合モデルです。</p></blockquote>
+<h3>1-2　機関・データの名前</h3>
+<table><thead><tr><th>略語</th><th>意味</th><th>一言</th></tr></thead><tbody><tr><td><strong>JMA</strong></td><td>Japan Meteorological Agency（気象庁）</td><td>日本の公式予報を出す機関</td></tr><tr><td><strong>MRI</strong></td><td>Meteorological Research Institute（気象研究所）</td><td>気象庁のモデルを開発する研究所。CPS4 の「JMA/MRI」はこの共同開発の意味</td></tr><tr><td><strong>TCC</strong></td><td>Tokyo Climate Center（東京気候センター）</td><td>気象庁の部署。世界の異常気象・エルニーニョ・季節予報を解説する。このサイトの「気象庁形式の図」はここの図を手本にしている</td></tr><tr><td><strong>NOAA</strong></td><td>National Oceanic and Atmospheric Administration（米国海洋大気庁）</td><td>CFSv2 や ERSSTv5 を提供</td></tr><tr><td><strong>NCEP</strong></td><td>National Centers for Environmental Prediction（米国環境予測センター）</td><td>NOAA の予報部門。CFSv2 と再解析を作る</td></tr><tr><td><strong>CPC</strong></td><td>Climate Prediction Center（気候予測センター）</td><td>NOAA の長期予報部門。ONI/RONI やテレコネクション指数を発表する</td></tr><tr><td><strong>ECMWF</strong></td><td>European Centre for Medium-Range Weather Forecasts（ヨーロッパ中期予報センター）</td><td>SEAS5 を運用</td></tr><tr><td><strong>C3S</strong></td><td>Copernicus Climate Change Service（コペルニクス気候変動サービス）</td><td>EU の事業。世界の季節予報（気象庁・ECMWF など）をまとめて無料公開している</td></tr><tr><td><strong>CDS</strong></td><td>Climate Data Store</td><td>C3S のデータ取得窓口</td></tr><tr><td><strong>GPV</strong></td><td>Grid Point Value（格子点値）</td><td>数値予報の結果を、経緯度の格子に並べたデータ</td></tr><tr><td><strong>GRIB2</strong></td><td>気象データ用の圧縮形式</td><td>数値予報の元データのファイル形式。このサイトでは公開しない</td></tr><tr><td><strong>再解析</strong></td><td>Reanalysis</td><td>過去の観測を最新のモデルに取り込んで作り直した、<strong>過去の天気の再現データ</strong>。このサイトでは「答え合わせ」に使う（NCEP/NCAR 再解析）</td></tr><tr><td><strong>ERSSTv5</strong></td><td>Extended Reconstructed SST version 5</td><td>NOAA の<strong>観測にもとづく海面水温データ</strong>（月別）。エルニーニョ監視の観測側に使う</td></tr><tr><td><strong>GPCP</strong></td><td>Global Precipitation Climatology Project</td><td>衛星と雨量計を合わせた降水量データ。降水の答え合わせに使う</td></tr></tbody></table>
+<h3>1-3　単位・記号・コード</h3>
+<table><thead><tr><th>表記</th><th>意味</th></tr></thead><tbody><tr><td><strong>hPa（ヘクトパスカル）</strong></td><td>気圧。<strong>850hPa=上空約1500m、500hPa=約5500m、200hPa=約12000m</strong>。高さの代わりに気圧で場所を表す</td></tr><tr><td><strong>gpm（ジオポテンシャルメートル）</strong></td><td>500hPa高度などの単位。ほぼ「メートル」と考えてよい</td></tr><tr><td><strong>W/m²</strong></td><td>OLR の単位。1平方メートルあたりのワット</td></tr><tr><td><strong>10⁶ m²/s</strong></td><td>流線関数・速度ポテンシャルの単位。「100万 m²/s」が1目盛り</td></tr><tr><td><strong>Z500</strong></td><td>500hPa 高度（Z=高度）。変数名として使う</td></tr><tr><td><strong>t2m・prate・sst</strong></td><td>2m気温・降水量・海面水温の変数名</td></tr><tr><td><strong>W1〜W4</strong></td><td>週平均（1週目〜4週目）の期間コード</td></tr><tr><td><strong>M1・Q1 など</strong></td><td>CFSv2 の月平均（1か月目）・3か月平均</td></tr><tr><td><strong>L1〜L6・L2-4</strong></td><td>CPS4・SEAS5 のリード（先の月）。L1=基準日の月、L2-4=2〜4か月目の3か月平均</td></tr><tr><td><strong>00Z</strong></td><td>協定世界時（UTC）の0時＝日本時間の9時。モデルの出発時刻</td></tr><tr><td><strong>ACC・BSS・α</strong></td><td>答え合わせの指標。<a href="guide.html">ガイド第5章</a>を参照</td></tr></tbody></table>
+<hr>
+<h2>第2章　なぜ、この図を見るのか</h2>
+<h3>2-1　全体像: 「結果」から「原因」へさかのぼる</h3>
+<p>長期予報では、<strong>日々の天気の細かい変化は予測できません</strong>。そのかわり、<strong>ゆっくり変わるもの</strong>（特に海）が大気を一定の方向に引っ張る力を見て、「期間平均で暑くなりやすいか・雨が多くなりやすいか」を見積もります。</p>
+<p>このサイトの図は、その因果の連鎖にそって並んでいます。<strong>下の図ほど「原因」に近く、上の図ほど「結果」に近い</strong>と考えると整理できます。</p>
+<pre><code>【原因に近い】                                          【結果】
+海面水温 ──▶ 熱帯の対流 ──▶ 上層の風の流れ ──▶ 偏西風の蛇行 ──▶ 気温・降水
+ (SST)      (OLR・速度     (流線関数)        (500hPa高度・     (t2m・prate)
+            ポテンシャル)                      流線関数)</code></pre>
+<table><thead><tr><th>図</th><th>何を見るためか</th><th>この連鎖での役割</th></tr></thead><tbody><tr><td><strong>海面水温（SST）</strong></td><td>海の暖かさ・冷たさの偏り</td><td><strong>出発点</strong>。海はゆっくり変わるので、数か月先まで「記憶」が残る。長期予報の最大の根拠</td></tr><tr><td><strong>OLR</strong></td><td>熱帯のどこで雨雲（積乱雲）が盛んか</td><td>暖かい海の上で対流が活発になる。<strong>対流は大気への巨大な熱源</strong>になる</td></tr><tr><td><strong>速度ポテンシャル（200hPa）</strong></td><td>上層の風が広がる所・集まる所</td><td>熱帯の対流が作る<strong>東西の大きな循環</strong>（ウォーカー循環など）を見る</td></tr><tr><td><strong>流線関数（850・200hPa）</strong></td><td>風の渦（高気圧性・低気圧性）の配置</td><td>熱帯の熱源から<strong>波（ロスビー波）が北へ伝わり</strong>、日本付近の流れを変える様子を見る</td></tr><tr><td><strong>500hPa高度</strong></td><td>偏西風の蛇行・高気圧や低気圧の位置</td><td>日本付近の<strong>上空の天気図</strong>。気温・降水の直接の原因</td></tr><tr><td><strong>2m気温・降水量</strong></td><td>私たちが体験する天候</td><td><strong>結果</strong>。ただし、ここだけ見ても「なぜそうなるか」は分からない</td></tr></tbody></table>
+<blockquote><p><strong>ポイント</strong>: 気温や降水の予報だけが「暖かい」と出ても、その背景（海・対流・上空の流れ）が一貫していなければ、信頼度は下がります。逆に、<strong>原因側の図と結果側の図が矛盾なくつながっていれば、予報の説得力が増します</strong>。これが、気温・降水以外の図を見る理由です。</p></blockquote>
+<h3>2-2　海面水温（SST）— なぜ海を見るのか</h3>
+<ul><li>空気は数日で入れ替わりますが、<strong>海は温まりにくく冷めにくい</strong>ので、数か月〜1年も同じ傾向が続きます。</li><li>海が暖かい所では水蒸気が増え、<strong>対流（雲）が盛ん</strong>になります。海の暖かさの偏りが、大気の循環の偏りを生みます。</li><li>最も影響が大きいのが、太平洋赤道域の<strong>エルニーニョ・ラニーニャ</strong>（第4章）です。インド洋や日本近海の水温も効きます。</li><li>図では<strong>偏差</strong>（平年との差）で見ます。赤=平年より暖かい、青=冷たい。</li><li>注意: モデルの海面水温は、海岸付近や小さな海域では粗く、<strong>大きな規模の偏り</strong>を見るのに向いています。</li></ul>
+<h3>2-3　OLR（外向き長波放射）— なぜ雲を見るのか</h3>
+<ul><li>OLR は、地球から宇宙へ出ていく赤外線の量です。<strong>雲頂が高い（背の高い積乱雲）所は温度が低く、出ていく赤外線が少ない＝OLR が小さい</strong>。</li><li>そのため、<strong>OLR が低い所＝対流が活発（雨が多い）</strong>という「雨雲の目印」になります。降水量よりも、<strong>観測衛星で長い期間きれいに測れる</strong>ので、熱帯の対流の指標に昔から使われます。</li><li>なぜ熱帯の対流が大事か: 積乱雲の中で水蒸気が凝結すると<strong>大量の熱が放出され、大気を温める熱源</strong>になります。その熱源の位置が動くと、<strong>遠く離れた日本付近の偏西風まで変わる</strong>（第3章）からです。</li><li>偏差図では、<strong>低い（対流活発）が緑、高い（不活発）が茶</strong>。値は W/m²。</li></ul>
+<h3>2-4　流線関数 — なぜ「風」そのものではなく流線関数なのか</h3>
+<ul><li>風（矢印）を長期の偏差で描くと、<strong>風速の大きい所</strong>ばかりが目立って、「どこに高気圧性・低気圧性の渦があるか」が読み取りにくくなります。</li><li>流線関数は、風の<strong>回転する成分</strong>を1枚の分布（コンターの図）にしたものです。<strong>等値線にそって風が流れ、等値線が混んでいるほど風が強い</strong>という、天気図の等圧線と同じ読み方ができます。</li><li><strong>北半球では、正=高気圧性（時計回り）、負=低気圧性（反時計回り）</strong>です（南半球は逆）。</li><li><strong>熱帯でも使える</strong>のが大きな利点です。熱帯ではコリオリの力が小さく、500hPa高度（気圧の分布）から風が読めません。流線関数なら、熱帯でも日本付近でも<strong>同じ尺度で風の渦</strong>を比べられます。</li><li><strong>下層（850hPa）と上層（200hPa）の両方を見る理由</strong>: 熱帯では、対流の活発な所で<strong>下層は低気圧性・上層は高気圧性</strong>の渦ができます（高さで向きが反転）。この上下のペアが見えれば、対流の存在が裏付けられます。</li><li>日本付近では、<strong>200hPa の流線関数の偏差</strong>から、偏西風（ジェット気流）が北へ蛇行するか南へ蛇行するかを読み、<strong>暖冬・寒冬、猛暑・冷夏の背景</strong>を見ます。</li><li><strong>赤と青が東西に交互に並ぶ</strong>場合は、波（ロスビー波）が伝わっているサインです。</li></ul>
+<h3>2-5　速度ポテンシャル — なぜ「発散・収束」を見るのか</h3>
+<ul><li>風は「回転する成分」（流線関数）と「<strong>広がる・集まる成分</strong>」（速度ポテンシャル）に分けられます。</li><li><strong>上層で風が広がる（発散）</strong>所は、<strong>下から空気が昇っている＝対流が活発</strong>な所です。上層の発散は、地上の雨雲の様子を、大規模な風から逆算して教えてくれます。</li><li>図は200hPa。<strong>負（紫）=発散（対流活発）、正（橙）=収束（対流不活発）</strong>。OLR が低い所と、速度ポテンシャルが負の所は、ほぼ重なります。</li><li>地球規模で、<strong>どこで空気が昇り、どこで降りるか</strong>（東西循環・ウォーカー循環）が見えます。エルニーニョのときは、昇る場所が太平洋の中部〜東部へずれます。</li></ul>
+<h3>2-6　500hPa高度 — 上空の天気図</h3>
+<ul><li><strong>約5500mの高度の気圧の高さ</strong>。値が高い所は高気圧（暖かい空気の柱）、低い所は低気圧（寒気）。</li><li><strong>偏西風の蛇行</strong>が分かります。日本の北で高度が高く、南で低ければ偏西風は日本の南を通る、といった具合です。</li><li>気温・降水との関係: 日本付近で高度が<strong>高い</strong>ほど、<strong>暖かく晴れやすい</strong>傾向。<strong>低い</strong>ほど、<strong>寒気が入りやすく</strong>、下層の低気圧が通りやすくなります。</li><li>注意: 地球温暖化で、<strong>全体に高度が高い（正偏差）側</strong>に偏る傾向があります。このサイトは、<strong>モデル自身の気候値（過去の予報）</strong>を基準にして、その偏りを抑えています。</li></ul>
+<h3>2-7　波の活動度フラックス</h3>
+<p>熱帯や他の地域の波が<strong>どちらへ伝わるか</strong>を示す矢印です。「どこが原因で日本付近の流れが変わるのか」の<strong>経路</strong>を見るのに使います（<a href="guide.html">ガイド 2-9</a>）。</p>
+<hr>
+<h2>第3章　テレコネクション</h2>
+<h3>3-1　テレコネクションとは</h3>
+<p><strong>遠く離れた地域の天候が、同じ原因で連動する現象</strong>です（tele=遠い、connection=つながり）。偏西風の蛇行は、ある場所の高気圧・低気圧が、風下に<strong>交互の高低の列（波列）</strong>を作りながら伝わるため、数千 km 離れた場所が連動します。</p>
+<ul><li>例: 「太平洋の赤道域で対流が盛ん → 北米西部で高気圧、アリューシャン付近で低気圧 → 北米の冬が暖かい」など。</li><li>長期予報では、<strong>数か月の平均的な傾向</strong>として現れる大規模パターンを見ます。日々の天気の予測には使いません。</li></ul>
+<h3>3-2　このサイトで表示する指数（すべて簡易版）</h3>
+<p>「テレコネクション」ページに出ているのは、500hPa 高度などの<strong>数地点・数領域の組み合わせ</strong>で作った簡易版です。NOAA/CPC などの公式の指数（回転 EOF など）とは値が違います。符号の意味は同じです。作り方と「意味が大きい季節」は、ページの各指数の下にも書いてあります。</p>
+<table><thead><tr><th>指数</th><th>名前</th><th>正のときの形</th><th>日本への関連の目安</th><th>意味が大きい季節</th></tr></thead><tbody><tr><td><strong>PNA</strong></td><td>太平洋・北米パターン（Pacific/North American）</td><td>アリューシャン付近が低く、北米西部が高い</td><td><strong>エルニーニョのとき正に偏りやすい</strong>。冬に北米の天候に強く効く。日本への影響は間接的</td><td>冬</td></tr><tr><td><strong>WP</strong></td><td>西太平洋パターン（West Pacific）</td><td>日本の北東が高く、日本の東が低い</td><td>日本付近の偏西風の位置・強さと関係。冬の日本の寒暖に関連する</td><td>冬</td></tr><tr><td><strong>EU</strong></td><td>ユーラシアパターン（Eurasia）</td><td>中央シベリアが高く、欧州北部と日本付近が低い</td><td>冬に日本付近の寒気の入り方（シベリア高気圧の様子）に関連する</td><td>冬</td></tr><tr><td><strong>AO</strong></td><td>北極振動（Arctic Oscillation）。簡易版</td><td>北極域（北緯65°以北）の500hPa高度が低い（極渦が強い）</td><td><strong>負のとき寒気が中緯度へ流れ出しやすく</strong>、日本を含む冬の寒波の背景になることがある</td><td>冬</td></tr><tr><td><strong>NAO</strong></td><td>北大西洋振動（North Atlantic Oscillation）。簡易版</td><td>アイスランド付近が低く、アゾレス付近が高い</td><td>欧州の天候が中心。日本への影響は小さい</td><td>冬</td></tr><tr><td><strong>PJ</strong></td><td>太平洋・日本パターン（Pacific-Japan）</td><td><strong>横浜の海面気圧が高く、恒春（台湾南部）が低い</strong>。フィリピン周辺の対流が活発</td><td>日本は高気圧に覆われて<strong>暑い夏になりやすい</strong>傾向。負は冷夏・多雨の傾向</td><td>夏（6〜8月）</td></tr><tr><td><strong>SRP</strong></td><td>シルクロードパターン（Silk Road Pattern）。簡易版</td><td>ユーラシア上空（40–45°N・100–110°E）の200hPa南北風が南風側に偏る</td><td>アジアジェット沿いの波列の位相。<strong>夏の猛暑・冷夏</strong>の背景のひとつ</td><td>夏（6〜8月）</td></tr></tbody></table>
+<blockquote><p>正の値が「良い・悪い」ではなく、<strong>パターンの向き</strong>（上の形か、その逆か）を表します。値は標準偏差で割った<strong>標準化値</strong>で、±1 を超えるとふだんより目立つ偏りです。</p><p><strong>季節に注意</strong>: PJ・SRP は夏の指数です。冬に値を見ても意味は薄いので、画面でも「夏に意味が大きい」と注記しています。AO・PNA などは逆に冬向きです。</p></blockquote>
+<p><strong>簡易版の作り方（要点）</strong></p>
+<ul><li><strong>PNA・WP・EU</strong>: Wallace and Gutzler（1981）などの点の組み合わせ（500hPa高度）。</li><li><strong>AO</strong>: 本来は海面気圧か1000hPa高度の EOF ですが、ここでは<strong>北緯65°以北の500hPa高度の平均の符号を反転</strong>したもの（極が低いと正）。</li><li><strong>NAO</strong>: このサイト独自の2領域の差（アゾレス付近−アイスランド付近の500hPa高度）。論文の点の組み合わせではありません。</li><li><strong>PJ</strong>: Kubota ら（観測点の海面気圧差：横浜−恒春）にならいますが、観測点ではなく<strong>モデルの最寄りの格子</strong>で代用します（CFS は2.5°格子で粗い）。</li><li><strong>SRP</strong>: Lu ら（2002）の1点（42.5°N・105°E）の200hPa南北風を、周辺（40–45°N・100–110°E）の平均で近似します。Yasui and Watanabe（2010）の EOF による指数ではありません。</li></ul>
+<h3>3-3　原典の指数との違い・使うときの注意</h3>
+<ul><li><strong>観測との照合（確率の補正）はしていません。</strong> 傾向を見る目安として使ってください。</li><li><strong>CFS の週平均には、海面水温と海面気圧がありません。</strong> PJ・IOD・インド洋全域は月平均の系列だけです。</li><li>気象庁の公式の PJ・SRP の指数とは別物です（調べた範囲では、気象庁の公式の PJ 指数の定義は見つかりませんでした）。</li></ul>
+<hr>
+<h2>第4章　エルニーニョ・ラニーニャと典型的な天候の傾向</h2>
+<h3>4-1　どんな現象か</h3>
+<p>太平洋の赤道域では、ふだんは<strong>東風（貿易風）</strong>が暖かい水を西へ押しやり、<strong>西部（インドネシア付近）が暖かく対流が盛ん、東部（南米沖）は冷たい</strong>状態です。</p>
+<table><thead><tr><th></th><th>海の様子</th><th>貿易風</th><th>対流（雨雲）が盛んな所</th></tr></thead><tbody><tr><td><strong>平常</strong></td><td>西が暖かく、東が冷たい</td><td>強い東風</td><td>インドネシア付近</td></tr><tr><td><strong>エルニーニョ</strong></td><td><strong>東部〜中部が平年より暖かい</strong></td><td>弱まる</td><td><strong>中部〜東部へ移る</strong>（インドネシア付近は不活発）</td></tr><tr><td><strong>ラニーニャ</strong></td><td><strong>東部〜中部が平年より冷たい</strong></td><td>強まる</td><td>インドネシア付近でさらに強まる</td></tr></tbody></table>
+<ul><li><strong>気象庁の判断基準</strong>: NINO.3 海域（赤道の東部）の海面水温の<strong>基準値との差の5か月移動平均が +0.5℃ 以上の状態が6か月以上続く</strong>とエルニーニョ現象、<strong>−0.5℃ 以下</strong>ならラニーニャ現象としています。</li><li>発生は数年に1度で、<strong>ピークは冬</strong>（12〜1月ごろ）、1年ほどで終わることが多いです。</li><li>熱帯の対流が移ると、それが<strong>波として世界へ伝わり</strong>（テレコネクション）、各地の天候が変わります。</li></ul>
+<h3>4-2　日本の天候の典型的な傾向（気象庁の解説にもとづく目安）</h3>
+<table><thead><tr><th></th><th>エルニーニョ</th><th>ラニーニャ</th></tr></thead><tbody><tr><td><strong>夏</strong></td><td><strong>冷夏・日照不足の傾向</strong>（太平洋高気圧の張り出しが弱く、梅雨前線が停滞しやすい。特に西日本・東日本）</td><td><strong>気温が高くなる傾向</strong>（太平洋高気圧が北へ張り出しやすい。猛暑になる年が多い）</td></tr><tr><td><strong>冬</strong></td><td><strong>暖冬の傾向</strong>（冬型の気圧配置が弱まる。特に西日本。太平洋側は雨や雪が多めになることもある）</td><td><strong>寒冬の傾向</strong>（冬型が強まり、西日本を中心に低温。日本海側は降雪が多め）</td></tr></tbody></table>
+<blockquote><p><strong>注意</strong>: これは「傾向」で、<strong>エルニーニョなら必ず冷夏</strong>というものではありません。他の要因（インド洋の水温・北極振動・偶然の変動）も重なるので、<strong>例外の年</strong>があります。特に<strong>夏は関係が弱い</strong>とされています。</p></blockquote>
+<p><strong>なぜそうなるか（このサイトの図でたどる）</strong></p>
+<ul><li><strong>エルニーニョの冬</strong>: 熱帯の対流が中部〜東部太平洋へ移り（OLR低・速度ポテンシャル負が東へ）、インドネシア〜フィリピン付近の対流が弱まる → 日本付近の<strong>偏西風が南へ寄り、アリューシャン低気圧が強まる</strong>（PNA 正）→ 日本は冬型が弱まり、暖冬に傾く。</li><li><strong>ラニーニャの冬</strong>: 逆の配置で、日本付近の偏西風が北へ寄り、寒気が入りやすくなる。</li><li><strong>夏</strong>: フィリピン付近の対流が、<strong>PJ パターン</strong>を通じて日本の夏の高気圧の強さを左右する。</li></ul>
+<h3>4-3　世界の典型的な傾向（目安）</h3>
+<table><thead><tr><th>地域</th><th>エルニーニョ</th><th>ラニーニャ</th></tr></thead><tbody><tr><td>インドネシア・豪州北部・インド</td><td><strong>少雨・干ばつ</strong>の傾向</td><td>多雨の傾向</td></tr><tr><td>ペルー・エクアドル沿岸</td><td><strong>大雨・洪水</strong>の傾向</td><td>少雨の傾向</td></tr><tr><td>米国南部（冬）</td><td>多雨の傾向</td><td>少雨・乾燥の傾向</td></tr><tr><td>米国北部〜カナダ（冬）</td><td>暖かい傾向</td><td>寒い傾向</td></tr><tr><td>世界全体の気温</td><td><strong>上がる</strong>（エルニーニョの翌年に記録的な高温になりやすい）</td><td>少し下がる</td></tr></tbody></table>
+<h3>4-4　このサイトでの見え方と、長期予報の技能</h3>
+<ul><li><strong>SST</strong>: 東部〜中部太平洋が暖かい（赤）のがエルニーニョ。<a href="enso.html">エルニーニョ監視</a>ページで推移と予測を見られます。</li><li><strong>OLR・速度ポテンシャル</strong>: 中部〜東部太平洋で対流活発（OLR 低・速度ポテンシャル負）、インドネシア付近で不活発。</li><li><strong>日本の予報の信頼度</strong>: このサイトでの観測との照合では、<strong>東アジアの12月以降は技能が乏しい</strong>（ACC 0.1前後）一方、<strong>強いエルニーニョの年は技能が上がる</strong>ことが分かっています（ただし標本は1997年・2015年の2年のみ）。強いエルニーニョ・ラニーニャが発生しているときは、長期予報の手がかりが増える、と考えてください。</li><li>最新の判定は、気象庁の<a href="https://www.data.jma.go.jp/gmd/cpd/data/elnino/">エルニーニョ監視速報</a>（毎月10日ごろ発表）が公式です。このサイトの NINO 値は、ERSSTv5 から計算した<strong>目安</strong>で、公式判定ではありません。</li></ul>
+<hr>
+<h2>第5章　いろいろな指数</h2>
+<p>指数とは、複雑な現象を<strong>1つの数字</strong>にまとめたものです。「いま、その現象がどのくらい強いか」を時系列で追うために使います。</p>
+<h3>5-1　エルニーニョ・ラニーニャの指数（このサイトで表示）</h3>
+<table><thead><tr><th>指数</th><th>意味</th><th>見方</th></tr></thead><tbody><tr><td><strong>NINO.3</strong></td><td>赤道の東部（5°S–5°N・150°W–90°W）の海面水温の偏差</td><td><strong>気象庁</strong>が使う指標。基準値は「前年までの30年平均」。5か月移動平均で判断</td></tr><tr><td><strong>NINO.3.4</strong></td><td>赤道の中部〜東部（5°S–5°N・170°W–120°W）の偏差</td><td><strong>NOAA</strong>が使ってきた領域。大気との結びつきが強く、世界で最も広く使われる</td></tr><tr><td><strong>ONI</strong></td><td>NINO.3.4 の3か月移動平均</td><td>NOAA の従来の指標。<strong>±0.5℃</strong>を目安に判断</td></tr><tr><td><strong>RONI</strong></td><td>ONI から<strong>熱帯全体の平均偏差を引き、振れ幅をそろえたもの</strong></td><td>NOAA は <strong>2026年2月から RONI を公式指標</strong>にした。地球温暖化で熱帯全体の海が温まっていく影響を取り除き、<strong>エルニーニョ特有の「東西の差」だけ</strong>を見るため</td></tr></tbody></table>
+<blockquote><p>NINO.3 と NINO.3.4 は<strong>基準の期間・領域・移動平均の長さが違う</strong>ので、同じ時期でも値が少し違います。どちらが正しいということではなく、<strong>定義が違う</strong>だけです。</p></blockquote>
+<h3>5-2　大気・海洋の指数（【このサイトで表示】と書いたもの以外は、表示していません）</h3>
+<table><thead><tr><th>指数</th><th>意味</th><th>見方・日本との関わり</th></tr></thead><tbody><tr><td><strong>SOI</strong>（南方振動指数）</td><td>タヒチとダーウィンの気圧差</td><td>エルニーニョのとき<strong>負</strong>（太平洋東部の気圧が下がり、西部が上がる）。海ではなく<strong>大気側</strong>のエルニーニョの指標</td></tr><tr><td><strong>IOD / DMI</strong>（インド洋ダイポールモード現象）【このサイトで表示】</td><td>インド洋の西部（50–70°E・10°S–10°N）と東部（90–110°E・10°S–0°）の海面水温偏差の差（Saji ら 1999）</td><td>正のとき西が暖かく東（インドネシア側）が冷たい。目安は ±0.4℃。<strong>夏〜秋の日本の天候</strong>やアフリカ東部・豪州の降水に関連する</td></tr><tr><td><strong>MJO</strong>（マッデン・ジュリアン振動）【実況と簡易版の予測】</td><td>熱帯の対流活発域が<strong>約30〜60日周期で東へ進む</strong>現象</td><td>位相（1〜8）で位置を表す（RMM1・RMM2 の位相図。円の外側ほど明瞭）。<strong>2週間〜1か月予報の鍵</strong>で、日本付近の寒暖の変動にも関連。季節予報の月平均では平均されて見えなくなる。このサイトでは、気象庁（東京気候センター）の RMM を使った<strong>実況の位相図</strong>と、CFSv2 から作った<strong>予測の位相図（簡易版）</strong>を、画面「MJO（実況・予測）」で見られる</td></tr><tr><td><strong>PDO</strong>（太平洋十年規模振動）</td><td>北太平洋の海面水温の、<strong>10年以上のスケール</strong>の変動</td><td>エルニーニョの影響を強めたり弱めたりする背景</td></tr><tr><td><strong>QBO</strong>（準2年周期振動）</td><td>赤道上空の成層圏の東西風が<strong>約28か月周期</strong>で入れ替わる</td><td>冬の北半球の循環に弱く効くとされる</td></tr><tr><td><strong>NAO・AO・PJ・SRP</strong>（指数）【このサイトで表示】</td><td>第3章を参照</td><td>気圧・高度・風から作る簡易版</td></tr></tbody></table>
+<h3>5-3　このサイトのテレコネクション指数</h3>
+<p>PNA・WP・EU・AO・NAO・PJ・SRP は第3章を参照。<strong>簡易版</strong>のため、NOAA/CPC の値とは数値が違います。IOD とインド洋全域の水温は、同じ「テレコネクション」ページに出ます（インド洋全域は、20°S–20°N・40–100°E の海面水温偏差の平均で、領域は目安です）。</p>
+<h3>5-4　予報の「答え合わせ」の指数</h3>
+<table><thead><tr><th>指数</th><th>意味</th></tr></thead><tbody><tr><td><strong>ACC</strong>（アノマリー相関係数）</td><td>予報と観測の<strong>偏差のパターンが似ているか</strong>（−1〜1）。1に近いほど良い</td></tr><tr><td><strong>BSS</strong>（ブライアスキルスコア）</td><td>確率予報が「いつも33%」より良いかどうか。プラスなら良い。0以下なら価値なし</td></tr><tr><td><strong>α（縮小係数）</strong></td><td>確率を33%の方向へ引き戻す度合い。0で完全に33%、1でそのまま</td></tr></tbody></table>
+<p>詳しくは<a href="guide.html">ガイド第5章</a>を参照。</p>
+<hr>
+<h2>第6章　用語から探す</h2>
+<table><thead><tr><th>知りたいこと</th><th>見る場所</th></tr></thead><tbody><tr><td>図の「系列」（CFSv2・CPS4・SEAS5）の違い</td><td>本ページ1-1・<a href="guide.html">ガイド 2-4</a></td></tr><tr><td>流線関数・OLR・速度ポテンシャルの意味</td><td>本ページ第2章・<a href="guide.html">ガイド 2-8</a></td></tr><tr><td>気象庁形式の図</td><td>画面上部「気象庁形式の図」・<a href="guide.html">ガイド 2-8</a></td></tr><tr><td>テレコネクション指数</td><td>画面上部「テレコネクション」・本ページ第3章</td></tr><tr><td>エルニーニョの現況と予測</td><td>画面上部「エルニーニョ監視」・本ページ第4章</td></tr><tr><td>確率の見方・信頼度</td><td><a href="guide.html">ガイド 2-2</a>・<a href="guide.html">第5章</a>・<a href="guide.html">第6章</a></td></tr><tr><td>図の操作（キー・再生・比較）</td><td><a href="manual.html">操作マニュアル</a></td></tr></tbody></table>
+<hr>
+<h2>参考</h2>
+<ul><li>気象庁: <a href="https://www.data.jma.go.jp/gmd/cpd/data/elnino/">エルニーニョ監視速報</a>・<a href="https://ds.data.jma.go.jp/tcc/tcc/">東京気候センター（TCC）</a></li><li>気象庁の公式の長期予報（1か月予報・3か月予報・暖候期予報・寒候期予報）は、気象庁ホームページを見てください。このサイトの図とは別のものです。</li><li>データの出典・ライセンス: <a href="https://github.com/masauehr/long_range_charts/blob/main/NOTICE.md">NOTICE.md</a></li></ul>
+</main>
+<footer>本サイトの図は、いかなる国・機関の公式予報でもありません。データ・ライセンスの詳細は NOTICE.md を参照してください。</footer>
+</body>
+</html>
