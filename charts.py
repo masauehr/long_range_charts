@@ -52,7 +52,7 @@ REGIONS = {
 VARS = {
     "t2m": dict(label="2m気温", unit="℃", lv=[-3, -2, -1, -0.5, 0.5, 1, 2, 3], cmap="RdBu_r", pal="bo",
                 up=("Reds", "高い"), lo=("Blues", "低い")),
-    "prate": dict(label="降水量", unit="mm/日", lv=[-2, -1, -0.5, -0.25, 0.25, 0.5, 1, 2], cmap="BrBG", pal="br_gr",
+    "prate": dict(label="降水量", unit="mm/日", lv=[-4, -2, -1, -0.5, 0.5, 1, 2, 4], cmap="BrBG", pal="br_gr",
                   up=("Greens", "多い"), lo=("YlOrBr", "少ない")),
     "z500": dict(label="500hPa高度", unit="gpm", lv=[-60, -40, -20, -10, 10, 20, 40, 60], cmap="RdBu_r", pal="bo",
                  up=("Reds", "高い"), lo=("Blues", "低い")),
@@ -92,7 +92,7 @@ def period_label(init, leads):
 # 偏差の配色（白に近い→濃い）。気象庁(TCC)の偏差図に合わせる
 PALETTES = {
     "bo": (["#bff2ff", "#7fc4ff", "#3f86ff", "#0a3cff"], ["#fff0b0", "#ffd070", "#ff9a1c", "#e85a10"]),       # 青（負）〜橙（正）
-    "br_gr": (["#fdf0c0", "#e8c880", "#c89040", "#8a5a10"], ["#d4f0c8", "#8fd8a0", "#3fb070", "#0a7a4a"]),       # 茶（少）〜緑（多）
+    "br_gr": (["#fbf4dc", "#f0d9a0", "#d9aa5a", "#a86a1c"], ["#e4f5dc", "#b4e2b4", "#6cc08a", "#1f8a58"]),       # 茶（少）〜緑（多）。降水は通常の範囲を薄くして地図を見やすくする（2026-12-26）
     "pu_or": (["#e6d8ff", "#c0a0f0", "#8a60d8", "#5a2aa8"], ["#fff0b0", "#ffd070", "#ff9a1c", "#e85a10"]),      # 紫（負）〜橙（正）
 }
 
