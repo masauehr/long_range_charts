@@ -3,7 +3,7 @@
 データ: https://www.data.jma.go.jp/tcc/data/products/clisys/mjo/figs/olr0-sst1_1991-2021/rmm8.csv
   列: year, month, day, RMM1, RMM2, phase, lon, amp, amp**2（1992年〜・OLR+850hPa東西風+200hPa東西風）。大気は JRA-3Q・OLR は NOAA（気象庁の解説による）。
   気象庁の指数（1991-2021年基準・ENSO の成分を除去・EOF は WH04 から回転）で、Wheeler and Hendon（2004）の公式の RMM（豪気象局）とは少し違う。
-**気象庁の公式情報なので、公開サイトには載せない（ローカルのみ。画面のリンクは <!--JMA--> で囲み、build_site.py が公開版から除く）**。
+**2026-12-26 ユーザー決定で公開サイトにも載せる**（出典・加工の旨を図と画面に表示。もとは気象庁の公式情報としてローカルのみ・画面のリンクは <!--JMA--> で囲み、build_site.py が公開版から除く）**。
 出力: data/mjo/jma_rmm8_olr.csv（取得したもの）・output/mjo_obs_jma.png（位相図）・output/mjo_obs_jma.json（直近の表）
 使い方: python mjo_obs.py [--days 40]
 """

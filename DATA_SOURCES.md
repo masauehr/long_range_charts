@@ -89,3 +89,6 @@
 - **SRP 指数用の v200**: CFS 月は cfs_dyn の ψ200 から、週は weekly_dyn、CPS4/ECMWF は *_p850-200-MM_L1-6.grib の 200hPa から計算。
 - **MJO の実況**: 気象庁（東京気候センター）の RMM CSV https://www.data.jma.go.jp/tcc/data/products/clisys/mjo/figs/olr0-sst1_1991-2021/rmm8.csv （列: year, month, day, RMM1, RMM2, phase, lon, amp, amp**2。1992年〜・JRA-3Q と NOAA OLR・1991-2021年基準・ENSO 除去・EOF は +30° 回転）。利用条件はページに明記なし → **ローカル専用**。EOF の数値は画像のみで非公開。
 - **MJO 予測用の EOF を自作する場合の調査結果**: NOAA PSL の OPeNDAP・downloads.psl.noaa.gov は 2026-12-24 にタイムアウト（psl.noaa.gov 本体・気象庁は応答）。PSL の日別 OLR は 2022-12 まで、NCEP 再解析の PSL コピーは 2026-03-17 まで。直前120日の背景除去は CFS 自身の過去初期日（AWS の ulwtoa・wnd850・wnd200）を使う案。BoM の RMM テキストは利用条件未確認、PSL の ROMI は別指数。mjo_eof.py は未完成（動作未確認）。
+
+- **MJO の観測値の代用（2026-12-26）**: PSL に代えて AWS の CFS 解析 `cdas.YYYYMMDD/cdas1.tHHz.pgrbanl.grib2`（UGRD 850・200hPa の anl）と `sfluxgrbf06.grib2`（ULWRF top of atmosphere の 0-6 hour ave fcst）を、idx のバイト範囲で取得（`fetch_cdas.py`・00Z と 12Z の平均・約 2MB/日）。**idx は昇順とは限らない**（`128.1` のような枝番）ので、範囲の終端は「次に大きい位置」にする（次の行にすると全体が返って遅い）。
+- **CFS 予報の風（time_grib の wnd850・wnd200）の並び**: U 6〜24h → V 6〜24h → U 30〜360h → V 30〜360h → U 366〜720h → V … と、U と V が交互のブロック。ulwtoa は単一の連続した系列。

@@ -1,160 +1,133 @@
-"""MJO の RMM（Wheeler and Hendon 2004）の EOF を、観測（NOAA 補間 OLR・NCEP/NCAR 再解析の 850・200hPa 東西風）から作る。
+"""MJO 指数（RMM 型）の空間パターンを作る。気象庁の RMM1・RMM2 に、観測の OLR・850hPa東西風・200hPa東西風を回帰する。
 
-手順（WH04 に従う簡易再現。値は BoM の公式 RMM とは少し違いうる）:
- 1. 赤道域（15°S–15°N）の東西平均でなく**緯度平均**を取り、OLR・u850・u200 の経度分布 [時間, 経度144] にする（2.5°格子）。
- 2. 各変数・経度ごとに、全期間の平均と年周期の最初の3つの調和成分（季節変化）を引き、さらに**直前120日の平均**（ENSO など低周波の除去）を引く。
- 3. 各変数を、経度方向に平均した分散の平方根で割って規格化する（3変数の寄与をそろえる）。
- 4. 3変数をつなげた [時間, 144×3] に対して、EOF（特異値分解）を求め、第1・第2モードを RMM1・RMM2 とする。
- 5. 符号は、WH04 の規約（RMM1>0 でインドネシア付近の対流が活発・位相が反時計回りに進む）にそろえる。
-期間: 1979–2001（WH04 と同じ）。出力: data/mjo_eof.npz（EOF・規格化係数・季節変化の係数）。
-
-観測データ: NOAA PSL（OPeNDAP）の interp_OLR/olr.day.mean.nc（Liebmann and Smith 1996・1974〜2022-12）と ncep.reanalysis/pressure/uwnd.YYYY.nc（Kalnay et al. 1996）。
-使い方: python mjo_eof.py
+気象庁の EOF は図でしか公開されておらず数値が無い。NOAA PSL の観測（OLR・東西風）は 2026-12 に応答しないため、
+AWS の CFS 解析（CDAS・fetch_cdas.py）の 2023-05〜 を使い、気象庁の RMM の時系列に合うパターンを回帰で求める
+（Wheeler and Hendon 2004 の手順＝季節変化の除去・120日平均の除去・15°S–15°N 平均・各変数を全体の標準偏差で規格化、の考え方に沿う）。
+- 前処理 `anomaly_series`: 季節変化（年平均＋3調和）を引く → 120日の過去平均を引く → 15°S–15°N 平均 → 各変数の標準偏差で割る
+- パターン `fit`: 前処理後の 3変数×144経度 のベクトルを、RMM1・RMM2 に回帰（最小二乗）
+- 位相図用の値 `project`: 前処理後のベクトルを、パターンに最小二乗で当てはめて RMM1・RMM2 を求める
+保存: data/mjo_eof.npz  patterns[2, 432]・norm[3]（規格化の標準偏差）・clim（季節変化の係数）・lon
+使い方: python mjo_eof.py            パターンを作り、期間を分けて検証（相関）を表示して保存
 """
+import datetime as dt
+import glob
 import os
-import sys
 
 import numpy as np
-import xarray as xr
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(ROOT, "data", "mjo_eof.npz")
-PSL = "https://psl.noaa.gov/thredds/dodsC/Datasets"
-Y0, Y1 = 1979, 2001
-LAT_BAND = (-15.0, 15.0)
-NLON = 144
+import mjo_obs
 
-
-def band_mean(da):
-    """緯度 -15〜15° の平均（緯度でソートして slice）。戻り値 [時間, 経度]。"""
-    da = da.sortby("lat").sel(lat=slice(*LAT_BAND))
-    return da.mean("lat")
+HERE = os.path.dirname(os.path.abspath(__file__))
+CDAS_DIR = os.path.join(HERE, "data", "cdas")
+OUT = os.path.join(HERE, "data", "mjo_eof.npz")
+VARS = ["olr", "u850", "u200"]
+LAT = np.arange(90, -90.1, -2.5)              # fetch_cfs.LAT と同じ（北→南）
+LAT_SEL = (LAT >= -15) & (LAT <= 15)
+NH = 4                                        # 季節変化の調和数（年周期・半年・…を含む）。WH04 は年平均＋3調和
+BG_DAYS = 120
 
 
-CACHE = os.path.join(ROOT, "data", "mjo_obs")
+def load_cdas():
+    """data/cdas の日別ファイルを読み、日付の配列と [日, 3変数, 経度144]（15°S–15°N 平均）を返す。"""
+    files = sorted(glob.glob(os.path.join(CDAS_DIR, "[0-9]" * 8 + ".npz")))
+    days, rows = [], []
+    for f in files:
+        z = np.load(f)
+        days.append(dt.datetime.strptime(os.path.basename(f)[:8], "%Y%m%d").date())
+        rows.append(np.stack([np.nanmean(z[v][LAT_SEL], axis=0) for v in VARS]))
+    return days, np.array(rows)
 
 
-def _retry(fn, tries=4):
-    """OPeNDAP は通信が止まることがあるので、タイムアウト（DODSRC）と再試行を付ける。"""
-    for i in range(tries):
-        try:
-            return fn()
-        except Exception as e:
-            print(f"    再試行 {i + 1}/{tries}: {str(e)[:80]}", flush=True)
-    raise RuntimeError("取得に失敗しました（通信を確認して再実行。取得済みの年はキャッシュされています）")
+def harmonics(days):
+    """季節変化の説明変数: 1, cos/sin(2πk·年内の日/365.25)（k=1..NH-1）。"""
+    t = np.array([(d - dt.date(2000, 1, 1)).days for d in days], dtype=float)
+    cols = [np.ones_like(t)]
+    for k in range(1, NH):
+        cols += [np.cos(2 * np.pi * k * t / 365.25), np.sin(2 * np.pi * k * t / 365.25)]
+    return np.stack(cols, axis=1)
 
 
-def _cached(name, fn):
-    """年ごとの取得結果を data/mjo_obs/ に保存（途中で止まっても続きから）。"""
-    os.makedirs(CACHE, exist_ok=True)
-    p = os.path.join(CACHE, name + ".nc")
-    if os.path.exists(p):
-        return xr.load_dataarray(p)
-    da = _retry(fn)
-    da.to_netcdf(p + ".tmp")
-    os.replace(p + ".tmp", p)
-    return da
+def fit_seasonal(days, x):
+    """季節変化の係数 [説明変数, 3, 144]。"""
+    H = harmonics(days)
+    flat = x.reshape(len(days), -1)
+    coef, *_ = np.linalg.lstsq(H, flat, rcond=None)
+    return coef.reshape(H.shape[1], *x.shape[1:])
 
 
-def load_obs():
-    """1979–2001 の日別 OLR・u850・u200（緯度平均・[時間, 経度144]）と日付。"""
-    def get_olr():
-        d = xr.open_dataset(f"{PSL}/interp_OLR/olr.day.mean.nc")["olr"].sel(time=slice(f"{Y0}-01-01", f"{Y1}-12-31"))
-        return band_mean(d).load().rename("olr")
-    olr = _cached("olr", get_olr)
-    print("  OLR 取得", flush=True)
-    us = {850: [], 200: []}
-    for y in range(Y0, Y1 + 1):
-        for lv in us:
-            def get(y=y, lv=lv):
-                ds = xr.open_dataset(f"{PSL}/ncep.reanalysis/pressure/uwnd.{y}.nc")["uwnd"]
-                return band_mean(ds.sel(level=lv)).load().rename("u")
-            us[lv].append(_cached(f"u{lv}_{y}", get))
-        print(f"  uwnd {y} 取得", flush=True)
-    u850, u200 = xr.concat(us[850], "time"), xr.concat(us[200], "time")
-    # 日平均の時刻が 00Z 固定でない場合があるので、日付で合わせる
-    t = olr.time.dt.floor("D")
-    olr = olr.assign_coords(time=t)
-    for u in (u850, u200):
-        u["time"] = u.time.dt.floor("D")
-    common = np.intersect1d(np.intersect1d(olr.time.values, u850.time.values), u200.time.values)
-    sel = lambda a: a.sel(time=common).values.astype("float64")
-    return sel(olr), sel(u850), sel(u200), common
+def deseason(days, x, coef):
+    H = harmonics(days)
+    return x - np.tensordot(H, coef, axes=(1, 0))
 
 
-def seasonal_fit(x, doy, n_harm=3):
-    """全期間の平均＋年周期の調和 n_harm 個の最小二乗の当てはめ。戻り値: 係数 [1+2*n_harm, 経度]。欠測（NaN）は除いて当てはめる。"""
-    w = 2 * np.pi * doy / 365.25
-    cols = [np.ones_like(w)] + [f(h * w) for h in range(1, n_harm + 1) for f in (np.cos, np.sin)]
-    A = np.stack(cols, axis=1)
-    coef = np.zeros((A.shape[1], x.shape[1]))
-    for j in range(x.shape[1]):
-        ok = np.isfinite(x[:, j])
-        coef[:, j] = np.linalg.lstsq(A[ok], x[ok, j], rcond=None)[0]
-    return coef
-
-
-def seasonal_eval(coef, doy, n_harm=3):
-    w = 2 * np.pi * doy / 365.25
-    cols = [np.ones_like(w)] + [f(h * w) for h in range(1, n_harm + 1) for f in (np.cos, np.sin)]
-    return np.stack(cols, axis=1) @ coef
-
-
-def remove_trailing_mean(a, n=120):
-    """直前 n 日（当日を含まない）の平均を引く。先頭の n 日は NaN にする。"""
+def remove_background(a, days=BG_DAYS):
+    """各日から、その日を含まない直前 days 日の平均を引く（最初の days 日は NaN）。"""
     out = np.full_like(a, np.nan)
-    c = np.cumsum(np.nan_to_num(a), axis=0)
-    cnt = np.cumsum(np.isfinite(a), axis=0)
-    for t in range(n, a.shape[0]):
-        s = c[t - 1] - (c[t - n - 1] if t - n - 1 >= 0 else 0)
-        k = cnt[t - 1] - (cnt[t - n - 1] if t - n - 1 >= 0 else 0)
-        with np.errstate(invalid="ignore", divide="ignore"):
-            out[t] = a[t] - s / k
+    c = np.cumsum(np.concatenate([np.zeros((1,) + a.shape[1:]), a]), axis=0)
+    for i in range(days, len(a)):
+        out[i] = a[i] - (c[i] - c[i - days]) / days
     return out
 
 
+def normalize(a, norm=None):
+    """変数ごとに、全経度・全日の標準偏差で割る（WH04 の規格化）。norm を渡すとそれを使う。"""
+    if norm is None:
+        norm = np.array([np.nanstd(a[:, v]) for v in range(a.shape[1])])
+    return a / norm[None, :, None], norm
+
+
+def fit(a, rmm, ridge=1e-6):
+    """a: [日, 3, 144]（前処理後）、rmm: [日, 2]。a ≈ rmm @ patterns の最小二乗。patterns は [2, 432]。"""
+    ok = np.isfinite(a).all(axis=(1, 2)) & np.isfinite(rmm).all(axis=1)
+    X = a[ok].reshape(ok.sum(), -1)
+    R = rmm[ok]
+    return np.linalg.solve(R.T @ R + ridge * np.eye(2), R.T @ X)
+
+
+def project(a, patterns):
+    """a: [日, 3, 144] → [日, 2]。各日のベクトルをパターンへ最小二乗で当てはめた係数（RMM1・RMM2）。"""
+    flat = a.reshape(len(a), -1)
+    ok = np.isfinite(flat).all(axis=1)
+    out = np.full((len(a), 2), np.nan)
+    G = patterns @ patterns.T
+    out[ok] = np.linalg.solve(G, patterns @ flat[ok].T).T
+    return out
+
+
+def prepare(days, x, coef=None, norm=None):
+    """観測の日別値 → 前処理後（季節変化・120日平均を除去し規格化）。"""
+    if coef is None:
+        coef = fit_seasonal(days, x)
+    a = remove_background(deseason(days, x, coef))
+    a, norm = normalize(a, norm)
+    return a, coef, norm
+
+
+def corr(a, b):
+    ok = np.isfinite(a) & np.isfinite(b)
+    return float(np.corrcoef(a[ok], b[ok])[0, 1])
+
+
 def main():
-    print("観測の取得（OPeNDAP）…", flush=True)
-    olr, u850, u200, days = load_obs()
-    doy = (days - days.astype("datetime64[Y]")).astype("timedelta64[D]").astype(int) + 1
-    fields = {"olr": olr, "u850": u850, "u200": u200}
-    anom, coefs = {}, {}
-    for k, x in fields.items():
-        coefs[k] = seasonal_fit(x, doy)
-        a = x - seasonal_eval(coefs[k], doy)
-        anom[k] = remove_trailing_mean(a, 120)
-    ok = np.all([np.isfinite(anom[k]).all(axis=1) for k in anom], axis=0)
-    norm = {k: float(np.sqrt(np.nanmean(anom[k][ok] ** 2))) for k in anom}
-    X = np.concatenate([anom[k][ok] / norm[k] for k in ("olr", "u850", "u200")], axis=1)         # [時間, 144*3]
-    X = X - X.mean(axis=0)
-    U, S, Vt = np.linalg.svd(X, full_matrices=False)
-    var = S ** 2 / np.sum(S ** 2)
-    pc = U[:, :2] * S[:2]
-    eof = Vt[:2]
-    print(f"サンプル {ok.sum()}日・分散寄与 第1 {var[0]:.1%}・第2 {var[1]:.1%}（WH04: 12.8%・12.2%）", flush=True)
-    # 符号: EOF1 は OLR の最小がインドネシア付近（100〜150°E）側にくるように・EOF2 は西太平洋〜日付変更線（150°E〜180°）の OLR が インド洋（50〜100°E）より低くなるように
-    lon = np.arange(NLON) * 2.5
-    olr_e = eof[:, :NLON]
-    s1 = 1.0 if olr_e[0][(lon >= 100) & (lon <= 150)].mean() < 0 else -1.0
-    s2 = 1.0 if olr_e[1][(lon >= 150) & (lon <= 180)].mean() < olr_e[1][(lon >= 50) & (lon <= 100)].mean() else -1.0
-    eof[0] *= s1
-    eof[1] *= s2
-    pc[:, 0] *= s1
-    pc[:, 1] *= s2
-    # 検算: 東進する MJO では、角度が時間とともに増える（反時計回り）。PC1 のあとに PC2 が遅れてピークになる＝ corr(PC1(t), PC2(t+τ)) が τ≈10日で正
-    p1, p2 = pc[:, 0] / pc[:, 0].std(), pc[:, 1] / pc[:, 1].std()
-    lag = {tau: float(np.mean(p1[:-tau] * p2[tau:])) for tau in (5, 10, 15)}
-    ang = np.unwrap(np.arctan2(p2, p1))
-    print("ラグ相関 corr(PC1(t), PC2(t+τ)):", {k: round(v, 3) for k, v in lag.items()}, "（τ≈10日で正なら反時計回り）", flush=True)
-    print("EOF1 OLR 最小の経度:", float(lon[np.argmin(eof[0][:NLON])]), "・EOF2 OLR 最小の経度:", float(lon[np.argmin(eof[1][:NLON])]), flush=True)
-    sd = [float(pc[:, 0].std()), float(pc[:, 1].std())]
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    np.savez_compressed(OUT, eof=eof, norm=np.array([norm["olr"], norm["u850"], norm["u200"]]), pc_sd=np.array(sd), var=var[:2],
-                        coef_olr=coefs["olr"], coef_u850=coefs["u850"], coef_u200=coefs["u200"], lon=lon, lag=np.array(list(lag.values())))
-    print("保存:", os.path.relpath(OUT, ROOT))
-    if lag[10] <= 0:
-        print("警告: 位相の進み方が逆（時計回り）。符号の規約を見直すこと", file=sys.stderr)
-        sys.exit(2)
+    days, x = load_cdas()
+    rows = {r[0]: r for r in mjo_obs.read_rows(mjo_obs.CSV_PATH)}
+    rmm = np.array([[rows[d][1], rows[d][2]] if d in rows else [np.nan, np.nan] for d in days])
+    print(f"観測 {days[0]}〜{days[-1]}（{len(days)}日）・JMA RMM と重なる日 {int(np.isfinite(rmm[:, 0]).sum())}")
+    a, coef, norm = prepare(days, x)
+    # 検証: 前半で作り、後半（学習に使っていない期間）で RMM を再現できるか
+    cut = len(days) * 2 // 3
+    pat_h = fit(a[:cut], rmm[:cut])
+    pr = project(a[cut:], pat_h)
+    print(f"検証（前半{cut}日で作成→後半{len(days) - cut}日）: RMM1 相関 {corr(pr[:, 0], rmm[cut:, 0]):.3f}・RMM2 相関 {corr(pr[:, 1], rmm[cut:, 1]):.3f}"
+          f"・振幅 相関 {corr(np.hypot(*pr.T), np.hypot(*rmm[cut:].T)):.3f}")
+    pat = fit(a, rmm)
+    pr = project(a, pat)
+    print(f"全期間（当てはまり）: RMM1 相関 {corr(pr[:, 0], rmm[:, 0]):.3f}・RMM2 相関 {corr(pr[:, 1], rmm[:, 1]):.3f}")
+    ph = lambda r: (np.floor(((np.degrees(np.arctan2(r[:, 1], r[:, 0])) % 360) / 45)).astype(int))
+    ok = np.isfinite(pr[:, 0]) & np.isfinite(rmm[:, 0]) & (np.hypot(*rmm.T) >= 1)
+    print(f"位相の一致率（JMA の振幅≥1の日）: {float(np.mean(ph(pr[ok]) == ph(rmm[ok]))):.3f}")
+    np.savez(OUT, patterns=pat, norm=norm, coef=coef, lon=np.arange(0, 360, 2.5), first=str(days[0]), last=str(days[-1]))
+    print("保存:", OUT)
 
 
 if __name__ == "__main__":

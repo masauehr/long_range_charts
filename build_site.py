@@ -29,7 +29,7 @@ ROOT = clim.ROOT
 SITE = os.path.join(ROOT, "_site")
 PUBLIC_SERIES = ("cfs_week", "cfs_week_lag", "cfs_month", "cps4", "ecmwf")        # NOAA CFSv2・JMA/MRI-CPS4（C3S）・ECMWF SEAS5（C3S）。**2026-11-19 ユーザー決定で CPS4・ECMWF も公開**（C3S のライセンス本文を確認済み・NOTICE.md）。外すときはここから消す（公開前チェックが混入を検出する）
 PUBLISH_ENSO = True         # エルニーニョ監視ページを公開する（2026-11-17 ユーザー承認）。False にするとページ・図・リンクを公開サイトから外す。気象庁の見通しは常に載せない
-WEB_FILES = ["index.html", "board.html", "guide.html", "manual.html", "glossary.html", "jma.html", "jma.js", "telecon.html", "telecon.js", "app.js", "board.js", "style.css"] + (["enso.html", "enso.js"] if PUBLISH_ENSO else [])
+WEB_FILES = ["index.html", "board.html", "guide.html", "manual.html", "glossary.html", "jma.html", "jma.js", "telecon.html", "telecon.js", "mjo.html", "mjo.js", "app.js", "board.js", "style.css"] + (["enso.html", "enso.js"] if PUBLISH_ENSO else [])
 BRANCH = "gh-pages"
 
 
@@ -66,6 +66,22 @@ def write_public_enso(site, out_dir):
     return imgs
 
 
+def write_public_mjo(site, out_dir):
+    """MJO の図と json（実況: mjo_obs.py・予測: mjo_fcst.py の最新）を _site/output/ に置く。置いたファイル名の一覧を返す。
+    実況は気象庁（東京気候センター）の RMM を加工した図（2026-12-26 ユーザー決定で公開。出典・加工の旨を図と画面に表示）。"""
+    names = []
+    for j in ("mjo_obs_jma.json", "mjo_fcst_cfs_latest.json"):
+        p = os.path.join(out_dir, j)
+        if not os.path.exists(p):
+            continue
+        d = json.load(open(p, encoding="utf-8"))
+        for fn in (j, d.get("image")):
+            if fn and os.path.exists(os.path.join(out_dir, fn)) and fn not in names:
+                shutil.copy(os.path.join(out_dir, fn), os.path.join(site, "output", fn))
+                names.append(fn)
+    return names
+
+
 def build(keep=6, site=SITE, out_dir=charts.OUT):
     m = public_manifest(keep, out_dir)
     if os.path.isdir(site):
@@ -99,6 +115,7 @@ def build(keep=6, site=SITE, out_dir=charts.OUT):
     with open(os.path.join(site, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(m, f, ensure_ascii=False, indent=1)
     enso_images = write_public_enso(site, out_dir) if PUBLISH_ENSO else []
+    enso_images = enso_images + write_public_mjo(site, out_dir)
     open(os.path.join(site, ".nojekyll"), "w").close()
     files = files + enso_images
     mb = sum(os.path.getsize(os.path.join(site, "output", fn)) for fn in files) / 1e6
@@ -112,7 +129,7 @@ def check(site=SITE):
         for f in fs:
             p = os.path.join(root, f)
             rel = os.path.relpath(p, site)
-            if f.endswith((".grib", ".grb", ".grb2", ".nc", ".npz", ".json")) and f not in ("manifest.json", "enso.json") and not f.startswith(("pt_", "dist_", "telecon_")):
+            if f.endswith((".grib", ".grb", ".grb2", ".nc", ".npz", ".json")) and f not in ("manifest.json", "enso.json") and not f.startswith(("mjo_", "pt_", "dist_", "telecon_")):
                 bad.append(rel)
     m = json.load(open(os.path.join(site, "manifest.json"), encoding="utf-8"))
     ep = os.path.join(site, "enso.json")
