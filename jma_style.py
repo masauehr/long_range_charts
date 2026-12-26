@@ -157,7 +157,8 @@ def render(var, anom, full, lat, lon, *, title, note_lines, out_path, subtitle="
     fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cm), cax=cax, orientation="horizontal", extend="both", ticks=lv).ax.tick_params(labelsize=11)
     fig.text(0.755, 0.217, f"({sp['unit']})" if not unit_note else unit_note, fontsize=11, va="center")
     # タイトル（上に大きく）
-    fig.text(0.5, 0.968, title, fontsize=19, ha="center", va="center")
+    tt = fig.text(0.5, 0.968, title, fontsize=19, ha="center", va="center")
+    fit_text(fig, tt, 0.96)                                              # 長い表題が画面から切れないよう、幅に収まるまで小さくする
     if subtitle:
         fig.text(0.5, 0.925, subtitle, fontsize=11, ha="center", va="center", color="#333333")
     note_lines = [seg for line in note_lines for seg in textwrap.wrap(line, 150)]
@@ -207,6 +208,15 @@ def draw_vectors(ax, X, la, U, V, *, step_deg, color, candidates, label, key_pos
     return key
 
 
+def fit_text(fig, txt, max_frac, min_size=11.0):
+    """文字が図の幅の max_frac を超えるなら、収まるまで文字を小さくする（最小 min_size）。"""
+    fig.canvas.draw()
+    w = txt.get_window_extent(fig.canvas.get_renderer()).width
+    limit = fig.get_figwidth() * fig.dpi * max_frac
+    if w > limit:
+        txt.set_fontsize(max(min_size, txt.get_fontsize() * limit / w))
+
+
 def render_chi_composite(chi, psi, olr, lat, lon, *, title, note_lines, out_path, psi_mean=None, chi_mean=None):
     """上段(a) 速度ポテンシャル偏差の等値線（1×10⁶m²/s毎・緑=負/茶=正）と発散風の偏差（矢印）・下段(b) 200hPa流線関数偏差の等値線（3×10⁶m²/s毎）・
     陰影は両方ともOLR偏差（W/m²）。アジア〜太平洋域。気象庁の図（第3.2-5図の形式）に合わせた。"""
@@ -233,9 +243,11 @@ def render_chi_composite(chi, psi, olr, lat, lon, *, title, note_lines, out_path
         wafy, _ = prep(wy)
     cm = cmap_ref(len(OLR_LV) // 2)
     norm = BoundaryNorm(OLR_LV, len(OLR_LV) + 1)
-    fig = plt.figure(figsize=(9.6, 11.4), dpi=100)
-    axes = [fig.add_axes([0.07, 0.505, 0.9, 0.395], projection=ccrs.PlateCarree(central_longitude=cl)),
-            fig.add_axes([0.07, 0.115, 0.9, 0.38], projection=ccrs.PlateCarree(central_longitude=cl))]
+    H0, H = 11.4, 12.4                                                   # 上に表題の余白（1.0インチ）を足す。下の配置はインチ換算で変えない
+    ys = lambda y: y * H0 / H                                            # 従来の位置（高さ H0 に対する比）を新しい高さ H に直す
+    fig = plt.figure(figsize=(9.6, H), dpi=100)
+    axes = [fig.add_axes([0.07, ys(0.505), 0.9, 0.395 * H0 / H], projection=ccrs.PlateCarree(central_longitude=cl)),
+            fig.add_axes([0.07, ys(0.115), 0.9, 0.38 * H0 / H], projection=ccrs.PlateCarree(central_longitude=cl))]
     lvl = np.concatenate([[min(-1e3, float(np.nanmin(O)) - 1)], OLR_LV, [max(1e3, float(np.nanmax(O)) + 1)]])
     for k, ax in enumerate(axes):
         ax.set_xlim(x0 - cl, x1 - cl)
@@ -275,13 +287,15 @@ def render_chi_composite(chi, psi, olr, lat, lon, *, title, note_lines, out_path
     if wafx is not None:
         draw_vectors(bx, X, la, wafx, wafy, step_deg=7.5, color="#5b2a9e", candidates=(2, 5, 10, 20, 40, 80, 160),
                      label="{key} m²/s²（波の活動度フラックス）", key_pos=(0.55, 1.035), span_deg=span, len_deg=12.0)
-    cax = fig.add_axes([0.07, 0.945, 0.6, 0.016])
+    cax = fig.add_axes([0.07, ys(0.945), 0.6, 0.016 * H0 / H])
     cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cm), cax=cax, orientation="horizontal", extend="both", ticks=OLR_LV)
     cb.ax.tick_params(labelsize=9)
-    fig.text(0.69, 0.953, "(W/m²)  陰影: OLR偏差", fontsize=10, va="center")
-    fig.text(0.07, 0.092, title, fontsize=11, fontweight="bold", va="top", linespacing=1.4)
+    fig.text(0.69, ys(0.953), "(W/m²)  陰影: OLR偏差", fontsize=10, va="center")
+    # 表題は一番上（カラーバーより上）。長いときは折り返し、幅に収める
+    tt = fig.text(0.5, 1 - 0.18 / H, "\n".join(textwrap.wrap(title.replace("\n", " "), 46)), fontsize=13, fontweight="bold", ha="center", va="top", linespacing=1.4)
+    fit_text(fig, tt, 0.96)
     note_lines = [seg for line in note_lines for seg in textwrap.wrap(line, 100)]
-    fig.text(0.07, 0.05, "\n".join(note_lines), fontsize=8.0, color="#444444", va="top", linespacing=1.45)
+    fig.text(0.07, ys(0.092), "\n".join(note_lines), fontsize=8.0, color="#444444", va="top", linespacing=1.45)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     fig.savefig(out_path, bbox_inches="tight", pad_inches=0.25)
     plt.close(fig)

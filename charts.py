@@ -105,9 +105,11 @@ def _anom_cmap(lv, pal="bo"):
     return ListedColormap(pick(neg)[::-1] + ["#ffffff"] + pick(pos)), BoundaryNorm(lv, len(lv) + 1)
 
 
-def _prob_cmap(name):
+def _prob_cmap(name, pale=False):
+    """確率の図の配色。pale=True は薄め（降水以外の変数。2026-12-26）。降水は従来の濃さ。"""
     cm = plt.get_cmap(name)
-    cols = [(0.95, 0.95, 0.95, 1)] + [cm(x) for x in np.linspace(0.25, 0.95, len(PROB_LV) - 2)]
+    lo, hi = (0.12, 0.72) if pale else (0.25, 0.95)
+    cols = [(0.95, 0.95, 0.95, 1)] + [cm(x) for x in np.linspace(lo, hi, len(PROB_LV) - 2)]
     return ListedColormap(cols), BoundaryNorm(PROB_LV, len(cols))
 
 
@@ -283,8 +285,8 @@ def render(var, region, anom, pu, pl, n_members, lat, lon, *, init, label, out_p
     y, h = rg["rect_y"]
     rects = [[0.035, y, 0.29, h], [0.36, y, 0.29, h], [0.685, y, 0.29, h]]
     cm_a, nm_a = _anom_cmap(v["lv"], v["pal"])
-    cm_u, nm_u = _prob_cmap(v["up"][0])
-    cm_l, nm_l = _prob_cmap(v["lo"][0])
+    cm_u, nm_u = _prob_cmap(v["up"][0], pale=var != "prate")
+    cm_l, nm_l = _prob_cmap(v["lo"][0], pale=var != "prate")
     panels = [
         (anom, cm_a, nm_a, f"偏差（{v['unit']}）", "both", f"{v['label']}の偏差（気候値との差）"),
         (pu * 100, cm_u, nm_u, "確率（%）", "neither", f"{v['label']}が「{v['up'][1]}」側（上位1/3）の確率"),
