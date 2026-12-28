@@ -167,7 +167,7 @@ function nearest(arr, v) { let b = 0; arr.forEach((x, i) => { if (Math.abs(x - v
 const fmt = (v, nd) => (v == null ? "—" : Number(v).toFixed(nd));
 async function renderPoints() {
   const box = $("pointTable");
-  if (!$("pointBox").open) return;
+  if (!$("pointBox") || !$("pointBox").open) return;      // 公開版には欄が無い（地点の数値はローカルのみ）
   const L = S.L, it = initOf(L);
   const sel = $("citySel");
   if (!sel.options.length) {
@@ -366,22 +366,24 @@ async function main() {
   $("seriesSel2").addEventListener("change", (e) => { S.R.series = e.target.value; S.R.init = null; change(); });
   $("initSel2").addEventListener("change", (e) => { S.R.init = e.target.value; change(); });
   $("compare").addEventListener("change", (e) => { S.compare = e.target.checked; change(); });
-  // 地点の数値の欄は、見つけやすいよう最初は開いておく。じゃまなら折りたため、その状態を次回以降も覚える
-  try { if (localStorage.getItem("lrcPointBoxOpen") === "0") $("pointBox").open = false; } catch (e) { /* 無視 */ }
-  $("pointBox").addEventListener("toggle", () => {
-    try { localStorage.setItem("lrcPointBoxOpen", $("pointBox").open ? "1" : "0"); } catch (e) { /* 無視 */ }
-    renderPoints();
-  });
-  $("distPer").addEventListener("change", () => { $("distPer").dataset.user = "1"; renderPoints(); });
-  $("citySel").addEventListener("change", (e) => {
-    const c = CITIES.find((x) => x[0] === e.target.value);
-    if (c) { PT.city = c[0]; PT.lat = c[1]; PT.lon = c[2]; $("latIn").value = c[1]; $("lonIn").value = c[2]; } else PT.city = "";
-    renderPoints();
-  });
-  for (const id of ["latIn", "lonIn"]) $(id).addEventListener("change", () => {
-    const a = Number($("latIn").value), b = Number($("lonIn").value);
-    if (Number.isFinite(a) && Number.isFinite(b)) { PT.lat = a; PT.lon = b; PT.city = ""; $("citySel").value = ""; renderPoints(); }
-  });
+  if ($("pointBox")) {                                  // 公開版には欄が無い
+    // 地点の数値の欄は、見つけやすいよう最初は開いておく。じゃまなら折りたため、その状態を次回以降も覚える
+    try { if (localStorage.getItem("lrcPointBoxOpen") === "0") $("pointBox").open = false; } catch (e) { /* 無視 */ }
+    $("pointBox").addEventListener("toggle", () => {
+      try { localStorage.setItem("lrcPointBoxOpen", $("pointBox").open ? "1" : "0"); } catch (e) { /* 無視 */ }
+      renderPoints();
+    });
+    $("distPer").addEventListener("change", () => { $("distPer").dataset.user = "1"; renderPoints(); });
+    $("citySel").addEventListener("change", (e) => {
+      const c = CITIES.find((x) => x[0] === e.target.value);
+      if (c) { PT.city = c[0]; PT.lat = c[1]; PT.lon = c[2]; $("latIn").value = c[1]; $("lonIn").value = c[2]; } else PT.city = "";
+      renderPoints();
+    });
+    for (const id of ["latIn", "lonIn"]) $(id).addEventListener("change", () => {
+      const a = Number($("latIn").value), b = Number($("lonIn").value);
+      if (Number.isFinite(a) && Number.isFinite(b)) { PT.lat = a; PT.lon = b; PT.city = ""; $("citySel").value = ""; renderPoints(); }
+    });
+  }
   $("sync").addEventListener("change", (e) => { S.sync = e.target.checked; change(); });
   $("sizeSel").addEventListener("change", (e) => { S.size = e.target.value; change(); });
   $("speedSel").addEventListener("change", (e) => { S.speed = Number(e.target.value); if (timer) { togglePlay(); togglePlay(); } else render(); });

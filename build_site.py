@@ -82,8 +82,16 @@ def write_public_mjo(site, out_dir):
     return names
 
 
+def strip_points(text):
+    """地点の数値（ローカルのみ）の範囲を取り除く。"""
+    return re.sub(r"<!--PT-->.*?<!--/PT-->\n?", "", text, flags=re.S)
+
+
 def build(keep=6, site=SITE, out_dir=charts.OUT):
     m = public_manifest(keep, out_dir)
+    for s in m["series"]:                                    # 地点の数値・分布図は公開しない（特定地点の予報表示にあたりうるため。ローカルのみ）
+        for i in s["inits"]:
+            i["points"] = i["dist"] = None
     if os.path.isdir(site):
         shutil.rmtree(site)                                  # 自分が作った _site/ だけを作り直す（出力先を限定）
     os.makedirs(os.path.join(site, "output"))
@@ -107,7 +115,20 @@ def build(keep=6, site=SITE, out_dir=charts.OUT):
             t = re.sub(r'<span class="c3s">.*?</span>', "", t, flags=re.S)
             t = re.sub(r"<!--CPS4-->.*?<!--/CPS4-->", "", t, flags=re.S)
             open(dst, "w", encoding="utf-8").write(t)
-    shutil.copytree(os.path.join(ROOT, "web", "guide_img"), os.path.join(site, "guide_img"))      # ガイドの実例の図
+    for md, out_name, title, links in make_web.DOCS:        # 公開版の解説は、地点の数値の説明を除いて作り直す
+        with open(os.path.join(ROOT, md), encoding="utf-8") as f:
+            text = strip_points(f.read())
+        with open(os.path.join(site, out_name), "w", encoding="utf-8") as f:
+            f.write(md2html.convert(text, title=title, links=links))
+    for f in os.listdir(site):                               # 画面からも地点の数値の欄を取り除く
+        if f.endswith(".html"):
+            p = os.path.join(site, f)
+            with open(p, encoding="utf-8") as fh:
+                t = strip_points(fh.read())
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(t)
+    shutil.copytree(os.path.join(ROOT, "web", "guide_img"), os.path.join(site, "guide_img"),     # ガイドの実例の図
+                    ignore=shutil.ignore_patterns("ui_points.jpg", "ui_dist.jpg"))
     files = sorted({fn for s in m["series"] for i in s["inits"]
                     for fn in list(i["files"].values()) + list(i.get("clim_files", {}).values()) + ([i["points"]] if i.get("points") else []) + ([i["dist"]] if i.get("dist") else []) + ([i["telecon"]] if i.get("telecon") else [])})
     for fn in files:
@@ -129,8 +150,10 @@ def check(site=SITE):
         for f in fs:
             p = os.path.join(root, f)
             rel = os.path.relpath(p, site)
-            if f.endswith((".grib", ".grb", ".grb2", ".nc", ".npz", ".json")) and f not in ("manifest.json", "enso.json") and not f.startswith(("mjo_", "pt_", "dist_", "telecon_")):
+            if f.endswith((".grib", ".grb", ".grb2", ".nc", ".npz", ".json")) and f not in ("manifest.json", "enso.json") and not f.startswith(("mjo_", "telecon_")):
                 bad.append(rel)
+            if f.endswith(".html") and 'id="pointBox"' in open(p, encoding="utf-8").read():
+                bad.append(rel + " に地点の数値の欄が残っている（ローカルのみ）")
     m = json.load(open(os.path.join(site, "manifest.json"), encoding="utf-8"))
     ep = os.path.join(site, "enso.json")
     if os.path.exists(ep) and "jma" in json.load(open(ep, encoding="utf-8")):

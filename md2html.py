@@ -41,7 +41,13 @@ def inline(t):
     return t
 
 
+def drop_marks(text):
+    """公開版から除く範囲の印（<!--PT--> と <!--/PT-->）だけを消す（中身は残す）。"""
+    return re.sub(r"<!--/?PT-->", "", re.sub(r"(?m)^<!--/?PT-->\n", "", text))
+
+
 def convert(md, title="ガイド", back_href="index.html", back_text="← 図のビューアへ戻る", links=()):
+    md = drop_marks(md)
     lines = md.split("\n")
     out, i = [], 0
     while i < len(lines):
