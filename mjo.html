@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJO の位相図（実況・予測）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>MJO の位相図（実況・予測）</h1>
+  <div class="hrow">
+    <a href="index.html">標準表示</a>
+    <a href="telecon.html">テレコネクション</a>
+    <a href="guide.html" class="guide">使い方ガイド</a>
+    <a href="glossary.html" class="guide">用語集</a>
+    <a href="manual.html" class="manual">操作マニュアル</a>
+    <span id="updated" class="muted"></span>
+  </div>
+  <p class="banner" role="note">気象庁（東京気候センター）が公表している <strong>RMM1・RMM2</strong> を、位相図と表にしたものです。気象庁の公式の図ではなく、いかなる国・機関の公式予報でもありません。上の図は<strong>実況（観測）</strong>、下の図は NOAA CFSv2 の予報から作った<strong>予測（簡易版）</strong>です。</p>
+</header>
+<main>
+  <section class="card">
+    <div id="state" class="muted"></div>
+    <div class="figure"><img id="img" alt="MJO の位相図（実況）" style="max-width:100%;height:auto;background:#fff"></div>
+  </section>
+  <section class="card">
+    <h2>予測の位相図（CFSv2・簡易版）</h2>
+    <div id="fstate" class="muted"></div>
+    <div class="figure"><img id="fimg" alt="MJO の予測の位相図（CFSv2）" style="max-width:100%;height:auto;background:#fff"></div>
+    <table id="ftbl"><thead><tr><th>日付</th><th>先</th><th>RMM1</th><th>RMM2</th><th>位相</th><th>対流が活発な地域</th><th>振幅</th><th>メンバー間のばらつき</th></tr></thead><tbody></tbody></table>
+    <p class="muted">NOAA CFSv2（4メンバー）の予報を、CFS 解析（CDAS）の観測パターンに当てはめた<strong>簡易版</strong>です。気象庁・NOAA・豪気象局いずれの公式の RMM・予報でもありません。パターンは気象庁の RMM に回帰して作ったため、実況の値は気象庁の RMM と少し違います（学習に使わなかった期間での相関は RMM1 0.78・RMM2 0.67 程度）。<strong>予報が進むほど信頼できません</strong>。目安は1〜2週間先までで、メンバー間のばらつきが大きいときは位相の進みを断定できません。</p>
+  </section>
+  <section class="card">
+    <h2>直近の実況の値（新しい順）</h2>
+    <table id="tbl"><thead><tr><th>日付</th><th>RMM1</th><th>RMM2</th><th>位相</th><th>対流が活発な地域</th><th>振幅</th></tr></thead><tbody></tbody></table>
+  </section>
+  <section class="about" aria-label="読み方">
+    <h2>読み方</h2>
+    <ul>
+      <li><strong>MJO（マッデン・ジュリアン振動）</strong>: 熱帯の対流が活発な領域が、約30〜60日かけて<strong>東へ進む</strong>現象。インド洋（位相2・3）→海洋大陸（4・5）→西太平洋（6・7）→西半球・アフリカ（8・1）と進みます。</li>
+      <li><strong>位相図</strong>: 点が<strong>反時計回り</strong>に進むとき、MJO が東へ進んでいます。<strong>円（振幅1）の外側</strong>にあるときだけ MJO が明瞭です。内側は、はっきりしないか、別の変動です。</li>
+      <li>位相ごとの日本への影響（気温・降水の偏り）は季節で変わります。ここでは断定しません。</li>
+      <li><strong>この指数は気象庁のもの</strong>で、1991-2021年基準・ENSO の成分を除去し、EOF を Wheeler and Hendon（2004）から回転させています。豪気象局（BoM）の公式の RMM とは少し値が違います。</li>
+      <li><strong>予測の位相図</strong>: 点（5日ごと）が同じ向きに円の外側を進むなら、MJO が東へ進む予報です。軌跡が円の内側に入る、またはメンバーがばらつくときは、MJO が弱まる・不確かな予報です。</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <p>実況: 気象庁（東京気候センター）の MJO 監視（RMM1・RMM2）（https://www.data.jma.go.jp/tcc/tcc/products/clisys/mjo/）を加工して作成。大気データは JRA-3Q、OLR は NOAA。</p>
+  <p>予測: NOAA/NCEP CFSv2 の予報と CFS 解析（CDAS）を加工して作成（NOAA の推奨を示すものではありません）。</p>
+  <p>Wheeler, M. C. and H. H. Hendon, 2004: An all-season real-time multivariate MJO index. Mon. Wea. Rev., 132, 1917–1932.</p>
+</footer>
+<script src="mjo.js"></script>
+</body>
+</html>
