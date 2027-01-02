@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 import charts
 import clim
@@ -194,6 +195,19 @@ def check(site=SITE):
     return bad
 
 
+def push_with_retry(cmd, cwd, tries=3, wait=120):
+    """git push を実行し、失敗したら wait 秒おいて tries 回まで試す（大きな送信は通信の瞬断で落ちることがある）。"""
+    for i in range(1, tries + 1):
+        try:
+            subprocess.run(cmd, cwd=cwd, check=True)
+            return
+        except subprocess.CalledProcessError:
+            if i == tries:
+                raise
+            print(f"push に失敗しました（{i}/{tries} 回目）。{wait}秒後にやり直します", file=sys.stderr, flush=True)
+            time.sleep(wait)
+
+
 def publish(site=SITE):
     """_site/ を gh-pages ブランチの唯一のコミットにして force push する（履歴は残さない＝リポジトリが膨らまない）。"""
     remote = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
@@ -205,7 +219,7 @@ def publish(site=SITE):
     run("git", "add", "-A")
     run("git", "-c", "user.name=long_range_charts", "-c", "user.email=noreply@example.com", "commit", "-q", "-m",
         f"公開サイトを更新 {dt.datetime.now():%Y-%m-%d %H:%M}（NOAA CFSv2 の図のみ）")
-    run("git", "push", "-q", "--force", remote, f"{BRANCH}:{BRANCH}")
+    push_with_retry(["git", "push", "-q", "--force", remote, f"{BRANCH}:{BRANCH}"], work)
     shutil.rmtree(tmp)
 
 
